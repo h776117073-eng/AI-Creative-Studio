@@ -2,7 +2,6 @@
 """No-cost Google Colab and Vertex AI readiness check for Pip & Pals.
 Does not submit a video generation request, create a bucket, or mount Drive.
 """
-from __future__ import annotations
 import base64, datetime as dt, hashlib, importlib.util, json, os, platform, shutil, subprocess, sys, urllib.error, urllib.request
 from pathlib import Path
 
