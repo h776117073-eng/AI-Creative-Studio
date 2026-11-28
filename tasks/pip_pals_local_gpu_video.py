@@ -9,6 +9,16 @@ from pathlib import Path
 from datetime import datetime, timezone
 
 ROOT = Path.cwd()
+BRANCH = "feat/pip-pals-farmyard-colab-20261129"
+RAW = "https://raw.githubusercontent.com/h776117073-eng/AI-Creative-Studio/feat/pip-pals-farmyard-colab-20261129/"
+def fetch_repo_file(rel):
+    import urllib.request
+    dest = ROOT / rel
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if not dest.exists():
+        with urllib.request.urlopen(RAW + rel, timeout=60) as response:
+            dest.write_bytes(response.read())
+    return dest
 OUT = ROOT / "output" / "pip_pals"
 OUT.mkdir(parents=True, exist_ok=True)
 LOG = OUT / "generation_log.json"
@@ -32,17 +42,35 @@ def git_save():
     if not token:
         print("GH_TOKEN missing: output will remain in Actions artifact", flush=True)
         return
-    import urllib.request
-    # Use git CLI with the runner token passed through environment only for upload.
-    run(["git", "config", "user.name", "PipPals Colab Bot"])
-    run(["git", "config", "user.email", "pip-pals-bot@users.noreply.github.com"])
-    # The remote is the checked-out branch; configure a temporary authenticated URL.
-    remote = f"https://x-access-token:{token}@github.com/h776117073-eng/AI-Creative-Studio.git"
-    run(["git", "remote", "set-url", "origin", remote])
-    run(["git", "add", "output/pip_pals/"])
-    subprocess.run(["git", "commit", "-m", "build(pip-pals): save generated video and visual QA"], check=False)
-    run(["git", "push", "origin", "HEAD"])
-    run(["git", "remote", "set-url", "origin", "https://github.com/h776117073-eng/AI-Creative-Studio.git"])
+    import urllib.request, urllib.error
+    for path in sorted(OUT.rglob("*")):
+        if not path.is_file():
+            continue
+        rel = path.relative_to(ROOT).as_posix()
+        if path.stat().st_size > 90 * 1024 * 1024:
+            print("Skipping GitHub Contents API file over 90 MiB:", rel, flush=True)
+            continue
+        api = "https://api.github.com/repos/h776117073-eng/AI-Creative-Studio/contents/" + rel
+        headers = {"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json",
+                   "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "pip-pals-colab"}
+        sha = None
+        try:
+            req = urllib.request.Request(api + "?ref=" + BRANCH, headers=headers)
+            with urllib.request.urlopen(req, timeout=30) as response:
+                sha = json.loads(response.read().decode()).get("sha")
+        except urllib.error.HTTPError as e:
+            if e.code != 404:
+                raise
+        body = {"message": "build(pip-pals): save " + path.name,
+                "branch": BRANCH,
+                "content": base64.b64encode(path.read_bytes()).decode("ascii")}
+        if sha:
+            body["sha"] = sha
+        req = urllib.request.Request(api, data=json.dumps(body).encode(), method="PUT",
+                                     headers={**headers, "Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=120) as response:
+            saved = json.loads(response.read().decode())
+        print("GITHUB_SAVED", rel, saved.get("commit", {}).get("sha"), flush=True)
 
 try:
     print("=== COLAB HARDWARE ===", flush=True)
@@ -70,7 +98,7 @@ try:
     from diffusers.utils import export_to_video
 
     # Render the exact approved character sheet from the repository.
-    svg_path = ROOT / "assets/pip_pals_character_reference.svg"
+    svg_path = fetch_repo_file("assets/pip_pals_character_reference.svg")
     png_path = OUT / "character_reference.png"
     cairosvg.svg2png(url=str(svg_path), write_to=str(png_path), output_width=1024, output_height=680)
     ref = Image.open(png_path).convert("RGB")
@@ -81,7 +109,7 @@ try:
     ref_img_path = OUT / "svd_conditioning_reference.png"
     canvas.save(ref_img_path, quality=95)
 
-    prompt_data = json.loads((ROOT / "prompts/pip_pals_scenes.json").read_text(encoding="utf-8"))
+    prompt_data = json.loads(fetch_repo_file("prompts/pip_pals_scenes.json").read_text(encoding="utf-8"))
     scenes = prompt_data["scenes"]
     # Load SVD- XT with CPU offload; weights are downloaded into Colab's ephemeral cache.
     model_id = report["model"]
@@ -131,7 +159,7 @@ try:
 
     # Assemble an 8-scene short, each scene held to ~4 seconds with gentle looping.
     concat_file = OUT / "concat.txt"
-    concat_file.write_text("".join(f"file '{p.name}'\n" for p in clips), encoding="utf-8")
+    concat_file.write_text("".join(f"file '{p.resolve()}'\n" for p in clips), encoding="utf-8")
     silent_video = OUT / "pip_pals_silent.mp4"
     run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat_file),
          "-vf", "scale=720:1280:force_original_aspect_ratio=decrease,pad=720:1280:(ow-iw)/2:(oh-ih)/2,fps=24,format=yuv420p",
