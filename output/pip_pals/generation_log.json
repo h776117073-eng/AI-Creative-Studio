@@ -1,0 +1,217 @@
+{
+  "started_utc": "2026-11-28T23:39:01.321554+00:00",
+  "model": "stabilityai/stable-video-diffusion-img2vid-xt",
+  "execution": "local Colab GPU",
+  "drive_mounted": false,
+  "vertex_api_used": false,
+  "omni_used": false,
+  "scenes": [
+    {
+      "id": "scene_01",
+      "file": "scene_01.mp4",
+      "status": "generated",
+      "duration_sec": 3.57,
+      "frames": 25,
+      "elapsed_sec": 376.5,
+      "source_reference_sha256": "feed30d6dc7d58339b9af8708dac64470126b3f9bd43074d0f2e940216fc325c",
+      "prompt_role": "Opening hook",
+      "limitation": "SVD is image-conditioned; scene-specific text prompt is retained for edit/QA but not used as a text-conditioning input."
+    },
+    {
+      "id": "scene_02",
+      "file": "scene_02.mp4",
+      "status": "generated",
+      "duration_sec": 3.57,
+      "frames": 25,
+      "elapsed_sec": 368.2,
+      "source_reference_sha256": "feed30d6dc7d58339b9af8708dac64470126b3f9bd43074d0f2e940216fc325c",
+      "prompt_role": "Cow stomp",
+      "limitation": "SVD is image-conditioned; scene-specific text prompt is retained for edit/QA but not used as a text-conditioning input."
+    },
+    {
+      "id": "scene_03",
+      "file": "scene_03.mp4",
+      "status": "generated",
+      "duration_sec": 3.57,
+      "frames": 25,
+      "elapsed_sec": 367.2,
+      "source_reference_sha256": "feed30d6dc7d58339b9af8708dac64470126b3f9bd43074d0f2e940216fc325c",
+      "prompt_role": "Pig wiggle",
+      "limitation": "SVD is image-conditioned; scene-specific text prompt is retained for edit/QA but not used as a text-conditioning input."
+    },
+    {
+      "id": "scene_04",
+      "file": "scene_04.mp4",
+      "status": "generated",
+      "duration_sec": 3.57,
+      "frames": 25,
+      "elapsed_sec": 367.1,
+      "source_reference_sha256": "feed30d6dc7d58339b9af8708dac64470126b3f9bd43074d0f2e940216fc325c",
+      "prompt_role": "Duck waddle",
+      "limitation": "SVD is image-conditioned; scene-specific text prompt is retained for edit/QA but not used as a text-conditioning input."
+    },
+    {
+      "id": "scene_05",
+      "file": "scene_05.mp4",
+      "status": "generated",
+      "duration_sec": 3.57,
+      "frames": 25,
+      "elapsed_sec": 367.5,
+      "source_reference_sha256": "feed30d6dc7d58339b9af8708dac64470126b3f9bd43074d0f2e940216fc325c",
+      "prompt_role": "Group dance",
+      "limitation": "SVD is image-conditioned; scene-specific text prompt is retained for edit/QA but not used as a text-conditioning input."
+    },
+    {
+      "id": "scene_06",
+      "file": "scene_06.mp4",
+      "status": "generated",
+      "duration_sec": 3.57,
+      "frames": 25,
+      "elapsed_sec": 367.0,
+      "source_reference_sha256": "feed30d6dc7d58339b9af8708dac64470126b3f9bd43074d0f2e940216fc325c",
+      "prompt_role": "Freeze",
+      "limitation": "SVD is image-conditioned; scene-specific text prompt is retained for edit/QA but not used as a text-conditioning input."
+    },
+    {
+      "id": "scene_07",
+      "file": "scene_07.mp4",
+      "status": "generated",
+      "duration_sec": 3.57,
+      "frames": 25,
+      "elapsed_sec": 367.2,
+      "source_reference_sha256": "feed30d6dc7d58339b9af8708dac64470126b3f9bd43074d0f2e940216fc325c",
+      "prompt_role": "Audience challenge",
+      "limitation": "SVD is image-conditioned; scene-specific text prompt is retained for edit/QA but not used as a text-conditioning input."
+    },
+    {
+      "id": "scene_08",
+      "file": "scene_08.mp4",
+      "status": "generated",
+      "duration_sec": 3.57,
+      "frames": 25,
+      "elapsed_sec": 366.7,
+      "source_reference_sha256": "feed30d6dc7d58339b9af8708dac64470126b3f9bd43074d0f2e940216fc325c",
+      "prompt_role": "Celebration ending",
+      "limitation": "SVD is image-conditioned; scene-specific text prompt is retained for edit/QA but not used as a text-conditioning input."
+    }
+  ],
+  "qa": {
+    "file_exists": true,
+    "size_bytes": 1470690,
+    "width": 720,
+    "height": 1280,
+    "fps": 24.0,
+    "frame_count": 686,
+    "duration_sec": 28.58,
+    "sample_count": 16,
+    "mean_luma": 70.9,
+    "max_black_pixel_ratio": 0.6837,
+    "portrait_9_16": true,
+    "visual_samples": [
+      {
+        "t": 0.0,
+        "mean_luma": 70.3,
+        "std_luma": 106.4,
+        "black_pixel_ratio": 0.6798
+      },
+      {
+        "t": 1.9,
+        "mean_luma": 69.6,
+        "std_luma": 106.0,
+        "black_pixel_ratio": 0.6804
+      },
+      {
+        "t": 3.8,
+        "mean_luma": 70.0,
+        "std_luma": 105.9,
+        "black_pixel_ratio": 0.6798
+      },
+      {
+        "t": 5.7,
+        "mean_luma": 74.6,
+        "std_luma": 110.8,
+        "black_pixel_ratio": 0.6819
+      },
+      {
+        "t": 7.6,
+        "mean_luma": 69.9,
+        "std_luma": 105.9,
+        "black_pixel_ratio": 0.682
+      },
+      {
+        "t": 9.49,
+        "mean_luma": 70.1,
+        "std_luma": 106.2,
+        "black_pixel_ratio": 0.6816
+      },
+      {
+        "t": 11.39,
+        "mean_luma": 71.1,
+        "std_luma": 106.6,
+        "black_pixel_ratio": 0.6816
+      },
+      {
+        "t": 13.29,
+        "mean_luma": 70.1,
+        "std_luma": 106.2,
+        "black_pixel_ratio": 0.6815
+      },
+      {
+        "t": 15.19,
+        "mean_luma": 70.6,
+        "std_luma": 106.5,
+        "black_pixel_ratio": 0.6816
+      },
+      {
+        "t": 17.09,
+        "mean_luma": 69.3,
+        "std_luma": 106.0,
+        "black_pixel_ratio": 0.6814
+      },
+      {
+        "t": 18.99,
+        "mean_luma": 70.2,
+        "std_luma": 106.2,
+        "black_pixel_ratio": 0.6814
+      },
+      {
+        "t": 20.89,
+        "mean_luma": 69.7,
+        "std_luma": 106.2,
+        "black_pixel_ratio": 0.6835
+      },
+      {
+        "t": 22.79,
+        "mean_luma": 71.2,
+        "std_luma": 107.1,
+        "black_pixel_ratio": 0.6834
+      },
+      {
+        "t": 24.69,
+        "mean_luma": 71.3,
+        "std_luma": 107.2,
+        "black_pixel_ratio": 0.6837
+      },
+      {
+        "t": 26.58,
+        "mean_luma": 70.0,
+        "std_luma": 106.1,
+        "black_pixel_ratio": 0.6822
+      },
+      {
+        "t": 28.48,
+        "mean_luma": 76.0,
+        "std_luma": 112.1,
+        "black_pixel_ratio": 0.683
+      }
+    ]
+  },
+  "hardware": {
+    "gpu": "Tesla T4",
+    "vram_gib": 14.56,
+    "torch": "2.14.1+cu130"
+  },
+  "finished_utc": "2026-11-29T00:29:50.792513+00:00",
+  "final_file": "output/pip_pals/pip_pals_farmyard_freeze_dance.mp4",
+  "status": "completed"
+}
