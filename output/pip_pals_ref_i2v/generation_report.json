@@ -1,0 +1,43 @@
+{
+  "project": "Pip & Pals Playtime",
+  "episode": "Farmyard Freeze Dance!",
+  "started_utc": "2026-11-29T21:26:10.096853+00:00",
+  "image_model": "stabilityai/stable-diffusion-xl-base-1.0 + h94/IP-Adapter Plus SDXL",
+  "video_model": "Lightricks/LTX-Video 2B 0.9.6 distilled (Diffusers LTXImageToVideoPipeline, fp16)",
+  "conditioning": "Every scene keyframe is generated from its own written image prompt plus the approved reference photograph via IP-Adapter. Every scene video is generated from that distinct keyframe plus its scene-specific English motion prompt.",
+  "drive_mounted": false,
+  "vertex_api_used": false,
+  "google_ai_studio_used": false,
+  "omni_used": false,
+  "svd_used": false,
+  "stages": {
+    "keyframe_generation": {
+      "status": "running",
+      "reference_image": "assets/pip_pals_refs/farmyard_master.jpg",
+      "identity_board": "assets/pip_pals_refs/character_board.jpg",
+      "model": "SDXL Base 1.0 + IP-Adapter Plus SDXL ViT-H",
+      "size": "576x1024",
+      "steps": 22,
+      "completed": 1
+    }
+  },
+  "keyframes": [
+    {
+      "id": "scene_01_cow_stomp",
+      "file": "output/pip_pals_ref_i2v/keyframes/scene_01_cow_stomp.png",
+      "bytes": 838028,
+      "seed": 44101,
+      "reference_sha256": "b50a9370818726c4213f68c336026da15e7c8b4bf852c1d60df2bb7a82d63221",
+      "image_prompt_sha256": "3c2a7a2ee267d9eec5adcd5b8e579dfd9cd8e5c418418d2b8020c04172668dc2",
+      "status": "generated"
+    }
+  ],
+  "scenes": [],
+  "qa": {},
+  "hardware": {
+    "gpu": "Tesla T4",
+    "vram_gib": 14.56,
+    "torch": "2.14.1+cu130",
+    "cuda": "13.0"
+  }
+}
