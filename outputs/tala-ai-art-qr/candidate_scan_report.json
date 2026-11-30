@@ -1,0 +1,422 @@
+[
+  {
+    "path": "/content/tala_ai_art_qr/art_scale_0.95_seed_17.png",
+    "scale": 0.95,
+    "seed": 17,
+    "scan": {
+      "passed": false,
+      "checks": [
+        {
+          "size": 480,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 600,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 900,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 1200,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 1600,
+          "ok": false,
+          "decoded": []
+        }
+      ]
+    }
+  },
+  {
+    "path": "/content/tala_ai_art_qr/art_scale_0.95_seed_73.png",
+    "scale": 0.95,
+    "seed": 73,
+    "scan": {
+      "passed": false,
+      "checks": [
+        {
+          "size": 480,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 600,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 900,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 1200,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 1600,
+          "ok": false,
+          "decoded": []
+        }
+      ]
+    }
+  },
+  {
+    "path": "/content/tala_ai_art_qr/art_scale_0.95_seed_2026.png",
+    "scale": 0.95,
+    "seed": 2026,
+    "scan": {
+      "passed": false,
+      "checks": [
+        {
+          "size": 480,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 600,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 900,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 1200,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 1600,
+          "ok": false,
+          "decoded": []
+        }
+      ]
+    }
+  },
+  {
+    "path": "/content/tala_ai_art_qr/art_scale_1.10_seed_17.png",
+    "scale": 1.1,
+    "seed": 17,
+    "scan": {
+      "passed": false,
+      "checks": [
+        {
+          "size": 480,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 600,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 900,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 1200,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 1600,
+          "ok": false,
+          "decoded": []
+        }
+      ]
+    }
+  },
+  {
+    "path": "/content/tala_ai_art_qr/art_scale_1.10_seed_73.png",
+    "scale": 1.1,
+    "seed": 73,
+    "scan": {
+      "passed": false,
+      "checks": [
+        {
+          "size": 480,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 600,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 900,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 1200,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 1600,
+          "ok": false,
+          "decoded": []
+        }
+      ]
+    }
+  },
+  {
+    "path": "/content/tala_ai_art_qr/art_scale_1.10_seed_2026.png",
+    "scale": 1.1,
+    "seed": 2026,
+    "scan": {
+      "passed": false,
+      "checks": [
+        {
+          "size": 480,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 600,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 900,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 1200,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 1600,
+          "ok": false,
+          "decoded": []
+        }
+      ]
+    }
+  },
+  {
+    "path": "/content/tala_ai_art_qr/art_scale_1.25_seed_17.png",
+    "scale": 1.25,
+    "seed": 17,
+    "scan": {
+      "passed": false,
+      "checks": [
+        {
+          "size": 480,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 600,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 900,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 1200,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 1600,
+          "ok": false,
+          "decoded": []
+        }
+      ]
+    }
+  },
+  {
+    "path": "/content/tala_ai_art_qr/art_scale_1.25_seed_73.png",
+    "scale": 1.25,
+    "seed": 73,
+    "scan": {
+      "passed": false,
+      "checks": [
+        {
+          "size": 480,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 600,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 900,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 1200,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 1600,
+          "ok": false,
+          "decoded": []
+        }
+      ]
+    }
+  },
+  {
+    "path": "/content/tala_ai_art_qr/art_scale_1.25_seed_2026.png",
+    "scale": 1.25,
+    "seed": 2026,
+    "scan": {
+      "passed": false,
+      "checks": [
+        {
+          "size": 480,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 600,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 900,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 1200,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 1600,
+          "ok": false,
+          "decoded": []
+        }
+      ]
+    }
+  },
+  {
+    "path": "/content/tala_ai_art_qr/art_scale_1.40_seed_17.png",
+    "scale": 1.4,
+    "seed": 17,
+    "scan": {
+      "passed": false,
+      "checks": [
+        {
+          "size": 480,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 600,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 900,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 1200,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 1600,
+          "ok": false,
+          "decoded": []
+        }
+      ]
+    }
+  },
+  {
+    "path": "/content/tala_ai_art_qr/art_scale_1.40_seed_73.png",
+    "scale": 1.4,
+    "seed": 73,
+    "scan": {
+      "passed": false,
+      "checks": [
+        {
+          "size": 480,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 600,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 900,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 1200,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 1600,
+          "ok": false,
+          "decoded": []
+        }
+      ]
+    }
+  },
+  {
+    "path": "/content/tala_ai_art_qr/art_scale_1.40_seed_2026.png",
+    "scale": 1.4,
+    "seed": 2026,
+    "scan": {
+      "passed": false,
+      "checks": [
+        {
+          "size": 480,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 600,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 900,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 1200,
+          "ok": false,
+          "decoded": []
+        },
+        {
+          "size": 1600,
+          "ok": false,
+          "decoded": []
+        }
+      ]
+    }
+  }
+]
