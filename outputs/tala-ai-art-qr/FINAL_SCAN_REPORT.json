@@ -1,0 +1,267 @@
+{
+  "selection": {
+    "candidate": {
+      "path": "/content/tala_ai_art_qr/art_scale_1.40_seed_17.png",
+      "scale": 1.4,
+      "seed": 17,
+      "scan": {
+        "passed": false,
+        "checks": [
+          {
+            "size": 480,
+            "ok": false,
+            "decoded": []
+          },
+          {
+            "size": 600,
+            "ok": false,
+            "decoded": []
+          },
+          {
+            "size": 900,
+            "ok": false,
+            "decoded": []
+          },
+          {
+            "size": 1200,
+            "ok": false,
+            "decoded": []
+          },
+          {
+            "size": 1600,
+            "ok": false,
+            "decoded": []
+          }
+        ]
+      }
+    },
+    "repair_opacity": 0.46,
+    "report": {
+      "passed": true,
+      "checks": [
+        {
+          "size": 480,
+          "ok": true,
+          "decoded": [
+            [
+              "opencv",
+              "https://tala-coffee-menu.vercel.app/"
+            ],
+            [
+              "zbar",
+              "https://tala-coffee-menu.vercel.app/"
+            ],
+            [
+              "opencv",
+              "https://tala-coffee-menu.vercel.app/"
+            ],
+            [
+              "opencv",
+              "https://tala-coffee-menu.vercel.app/"
+            ]
+          ]
+        },
+        {
+          "size": 600,
+          "ok": true,
+          "decoded": [
+            [
+              "opencv",
+              "https://tala-coffee-menu.vercel.app/"
+            ],
+            [
+              "opencv",
+              "https://tala-coffee-menu.vercel.app/"
+            ],
+            [
+              "opencv",
+              "https://tala-coffee-menu.vercel.app/"
+            ],
+            [
+              "opencv",
+              "https://tala-coffee-menu.vercel.app/"
+            ]
+          ]
+        },
+        {
+          "size": 900,
+          "ok": true,
+          "decoded": [
+            [
+              "opencv",
+              "https://tala-coffee-menu.vercel.app/"
+            ],
+            [
+              "opencv",
+              "https://tala-coffee-menu.vercel.app/"
+            ],
+            [
+              "opencv",
+              "https://tala-coffee-menu.vercel.app/"
+            ],
+            [
+              "opencv",
+              "https://tala-coffee-menu.vercel.app/"
+            ]
+          ]
+        },
+        {
+          "size": 1200,
+          "ok": true,
+          "decoded": [
+            [
+              "opencv",
+              "https://tala-coffee-menu.vercel.app/"
+            ],
+            [
+              "opencv",
+              "https://tala-coffee-menu.vercel.app/"
+            ],
+            [
+              "opencv",
+              "https://tala-coffee-menu.vercel.app/"
+            ],
+            [
+              "opencv",
+              "https://tala-coffee-menu.vercel.app/"
+            ]
+          ]
+        },
+        {
+          "size": 1600,
+          "ok": true,
+          "decoded": [
+            [
+              "opencv",
+              "https://tala-coffee-menu.vercel.app/"
+            ],
+            [
+              "opencv",
+              "https://tala-coffee-menu.vercel.app/"
+            ],
+            [
+              "opencv",
+              "https://tala-coffee-menu.vercel.app/"
+            ],
+            [
+              "opencv",
+              "https://tala-coffee-menu.vercel.app/"
+            ]
+          ]
+        }
+      ]
+    },
+    "final_repair_opacity": 0
+  },
+  "verification": {
+    "passed": true,
+    "checks": [
+      {
+        "size": 480,
+        "ok": true,
+        "decoded": [
+          [
+            "opencv",
+            "https://tala-coffee-menu.vercel.app/"
+          ],
+          [
+            "zbar",
+            "https://tala-coffee-menu.vercel.app/"
+          ],
+          [
+            "opencv",
+            "https://tala-coffee-menu.vercel.app/"
+          ],
+          [
+            "zbar",
+            "https://tala-coffee-menu.vercel.app/"
+          ]
+        ]
+      },
+      {
+        "size": 600,
+        "ok": true,
+        "decoded": [
+          [
+            "opencv",
+            "https://tala-coffee-menu.vercel.app/"
+          ],
+          [
+            "opencv",
+            "https://tala-coffee-menu.vercel.app/"
+          ],
+          [
+            "opencv",
+            "https://tala-coffee-menu.vercel.app/"
+          ],
+          [
+            "opencv",
+            "https://tala-coffee-menu.vercel.app/"
+          ]
+        ]
+      },
+      {
+        "size": 900,
+        "ok": true,
+        "decoded": [
+          [
+            "opencv",
+            "https://tala-coffee-menu.vercel.app/"
+          ],
+          [
+            "opencv",
+            "https://tala-coffee-menu.vercel.app/"
+          ],
+          [
+            "opencv",
+            "https://tala-coffee-menu.vercel.app/"
+          ],
+          [
+            "opencv",
+            "https://tala-coffee-menu.vercel.app/"
+          ]
+        ]
+      },
+      {
+        "size": 1200,
+        "ok": true,
+        "decoded": [
+          [
+            "opencv",
+            "https://tala-coffee-menu.vercel.app/"
+          ],
+          [
+            "opencv",
+            "https://tala-coffee-menu.vercel.app/"
+          ],
+          [
+            "opencv",
+            "https://tala-coffee-menu.vercel.app/"
+          ]
+        ]
+      },
+      {
+        "size": 1600,
+        "ok": true,
+        "decoded": [
+          [
+            "opencv",
+            "https://tala-coffee-menu.vercel.app/"
+          ],
+          [
+            "zbar",
+            "https://tala-coffee-menu.vercel.app/"
+          ],
+          [
+            "opencv",
+            "https://tala-coffee-menu.vercel.app/"
+          ],
+          [
+            "zbar",
+            "https://tala-coffee-menu.vercel.app/"
+          ]
+        ]
+      }
+    ]
+  }
+}
