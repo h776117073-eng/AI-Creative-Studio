@@ -57,11 +57,39 @@ def fetch_tala_image(dest):
         r = requests.get(raw_url, timeout=60)
     r.raise_for_status()
     dest.write_bytes(r.content)
+
+    # Convert pure white outer background to transparent RGBA via border flood-fill
+    import numpy as np
+    from collections import deque
     from PIL import Image
-    with Image.open(dest) as im:
-        im.verify()
-    log(f"Validated Tala input image ({len(r.content)} bytes).")
-    return dest
+    im = Image.open(dest).convert("RGBA")
+    arr = np.array(im)
+    h, w, _ = arr.shape
+    is_bg_cand = (arr[:, :, 0] >= 242) & (arr[:, :, 1] >= 242) & (arr[:, :, 2] >= 242)
+    visited = np.zeros((h, w), dtype=bool)
+    q = deque()
+    for x in range(w):
+        if is_bg_cand[0, x]:
+            visited[0, x] = True; q.append((0, x))
+        if is_bg_cand[h - 1, x]:
+            visited[h - 1, x] = True; q.append((h - 1, x))
+    for y in range(h):
+        if is_bg_cand[y, 0] and not visited[y, 0]:
+            visited[y, 0] = True; q.append((y, 0))
+        if is_bg_cand[y, w - 1] and not visited[y, w - 1]:
+            visited[y, w - 1] = True; q.append((y, w - 1))
+    while q:
+        cy, cx = q.popleft()
+        for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            ny, nx = cy + dy, cx + dx
+            if 0 <= ny < h and 0 <= nx < w and not visited[ny, nx] and is_bg_cand[ny, nx]:
+                visited[ny, nx] = True
+                q.append((ny, nx))
+    arr[visited, 3] = 0
+    rgba_path = dest.with_name("tala_front_apose_rgba.png")
+    Image.fromarray(arr, "RGBA").save(rgba_path, "PNG")
+    log(f"Prepared transparent RGBA cutout: {rgba_path} ({int(visited.sum())} bg pixels removed).")
+    return rgba_path
 
 
 def install_blender():
@@ -273,6 +301,7 @@ def run_triposr(image, out_dir):
     cmd = [
         sys.executable, str(TRIPOSR / "run.py"), str(image),
         "--output-dir", str(out_dir), "--device", "cuda:0",
+        "--no-remove-bg",
         "--chunk-size", "4096", "--mc-resolution", "256",
         "--model-save-format", "obj", "--bake-texture",
         "--texture-resolution", "1024",
