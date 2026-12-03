@@ -27,7 +27,20 @@ def log(message):
 
 def run(command, cwd=None, env=None):
     log("$ " + " ".join(map(str, command)))
-    subprocess.run(command, cwd=str(cwd) if cwd else None, env=env, check=True)
+    res = subprocess.run(
+        command,
+        cwd=str(cwd) if cwd else None,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    if res.returncode != 0:
+        if res.stdout:
+            print("=== SUBPROCESS STDOUT ===\n" + res.stdout[-3500:], flush=True)
+        if res.stderr:
+            print("=== SUBPROCESS STDERR ===\n" + res.stderr[-3500:], file=sys.stderr, flush=True)
+        raise RuntimeError(f"Command failed ({res.returncode}): {' '.join(map(str, command))}\nSTDERR:\n{res.stderr[-2000:]}")
+    return res
 
 
 def fetch_tala_image(dest):
