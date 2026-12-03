@@ -1,12 +1,5 @@
 #!/usr/bin/env python3
-"""Build textured, SMPL22-rigged 3D Tala character on Google Colab T4 GPU + Blender 4.2.0.
-
-Runs TripoSR on assets/tala_front_apose.jpg, converts/attaches baked albedo in Blender,
-rigs with Motius SMPL22 canonical skeleton, runs deformation smoke test + EEVEE preview,
-and publishes GLB/FBX/BLEND/preview/QA artifacts to GitHub Releases.
-"""
-from __future__ import annotations
-
+"""Build textured, SMPL22-rigged 3D Tala character on Google Colab T4 GPU + Blender 4.2.0."""
 import hashlib
 import json
 import os
@@ -27,24 +20,17 @@ BLENDER_ROOT = WORK / "blender-4.2.0-linux-x64"
 BLENDER = BLENDER_ROOT / "blender"
 GH_REPO = "h776117073-eng/AI-Creative-Studio"
 
-SMPL22 = [
-    "Pelvis", "L_Hip", "R_Hip", "Spine1", "L_Knee", "R_Knee",
-    "Spine2", "L_Ankle", "R_Ankle", "Spine3", "L_Foot", "R_Foot",
-    "Neck", "L_Collar", "R_Collar", "Head", "L_Shoulder",
-    "R_Shoulder", "L_Elbow", "R_Elbow", "L_Wrist", "R_Wrist",
-]
 
-
-def log(message: str) -> None:
+def log(message):
     print(f"[tala-3d] {message}", flush=True)
 
 
-def run(command: list[str], *, cwd: pathlib.Path | None = None, env=None) -> None:
+def run(command, cwd=None, env=None):
     log("$ " + " ".join(map(str, command)))
     subprocess.run(command, cwd=str(cwd) if cwd else None, env=env, check=True)
 
 
-def fetch_tala_image(dest: pathlib.Path) -> pathlib.Path:
+def fetch_tala_image(dest):
     dest.parent.mkdir(parents=True, exist_ok=True)
     token = os.environ.get("GH_TOKEN", "").strip()
     headers = {"Accept": "application/vnd.github.raw+json"}
@@ -65,7 +51,7 @@ def fetch_tala_image(dest: pathlib.Path) -> pathlib.Path:
     return dest
 
 
-def install_blender() -> pathlib.Path:
+def install_blender():
     if BLENDER.exists():
         return BLENDER
     WORK.mkdir(parents=True, exist_ok=True)
@@ -87,15 +73,13 @@ def install_blender() -> pathlib.Path:
     return BLENDER
 
 
-def blender_script(path: pathlib.Path, source: str) -> pathlib.Path:
+def blender_script(path, source):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(source, encoding="utf-8")
     return path
 
 
-def attach_texture_and_export_obj(obj_path: pathlib.Path, texture_path: pathlib.Path,
-                                  glb_path: pathlib.Path, blend_path: pathlib.Path,
-                                  blender: pathlib.Path) -> None:
+def attach_texture_and_export_obj(obj_path, texture_path, glb_path, blend_path, blender):
     py = r'''
 import bpy, os, sys
 obj_path, tex_path, glb_path, blend_path = sys.argv[sys.argv.index("--")+1:]
@@ -133,7 +117,7 @@ print("PRE_RIG_EXPORT_OK", len(meshes), sum(len(o.data.vertices) for o in meshes
          str(obj_path), str(texture_path), str(glb_path), str(blend_path)])
 
 
-def rig_with_motius(glb: pathlib.Path, fbx: pathlib.Path, blender: pathlib.Path) -> dict:
+def rig_with_motius(glb, fbx, blender):
     log("Installing Motius template-rigging package...")
     if not (WORK / "Motius").exists():
         run(["git", "clone", "--depth", "1", "https://github.com/ZeyuLing/Motius.git", str(WORK / "Motius")])
@@ -161,9 +145,7 @@ def rig_with_motius(glb: pathlib.Path, fbx: pathlib.Path, blender: pathlib.Path)
     return meta
 
 
-def postprocess_fbx(fbx: pathlib.Path, texture: pathlib.Path, out_glb: pathlib.Path,
-                    blend: pathlib.Path, preview: pathlib.Path, qa_json: pathlib.Path,
-                    blender: pathlib.Path) -> dict:
+def postprocess_fbx(fbx, texture, out_glb, blend, preview, qa_json, blender):
     py = r'''
 import bpy, json, sys, math, numpy as np
 from pathlib import Path
@@ -273,7 +255,7 @@ print("RIG_QA_OK",json.dumps(report))
     return json.loads(qa_json.read_text(encoding="utf-8"))
 
 
-def run_triposr(image: pathlib.Path, out_dir: pathlib.Path) -> tuple[pathlib.Path, pathlib.Path]:
+def run_triposr(image, out_dir):
     out_dir.mkdir(parents=True, exist_ok=True)
     cmd = [
         sys.executable, str(TRIPOSR / "run.py"), str(image),
@@ -291,7 +273,7 @@ def run_triposr(image: pathlib.Path, out_dir: pathlib.Path) -> tuple[pathlib.Pat
     raise RuntimeError(f"TripoSR did not emit mesh.obj and texture.png under {out_dir}.")
 
 
-def publish_release(files: list[pathlib.Path], tag: str) -> dict:
+def publish_release(files, tag):
     token = os.environ.get("GH_TOKEN", "").strip()
     if not token:
         raise RuntimeError("GH_TOKEN is unavailable; cannot publish verified artifacts.")
@@ -320,7 +302,7 @@ def publish_release(files: list[pathlib.Path], tag: str) -> dict:
     return {"html_url": release["html_url"], "tag_name": tag, "assets": asset_rows}
 
 
-def main() -> None:
+def main():
     start = time.time()
     WORK.mkdir(parents=True, exist_ok=True)
     OUT.mkdir(parents=True, exist_ok=True)
