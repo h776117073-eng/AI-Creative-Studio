@@ -37,9 +37,12 @@ def main():
     print("=== 1/6 Download and verify original portrait ===", flush=True)
     r = requests.get(SOURCE_B64_URL, timeout=120)
     r.raise_for_status()
-    b64 = re.sub(r"\s+", "", r.text)
-    b64 += "=" * ((4 - len(b64) % 4) % 4)
-    SOURCE.write_bytes(base64.b64decode(b64))
+    if r.content[:2] == b"\xff\xd8" or r.content[:4] in (b"RIFF", b"\x89PNG"):
+        SOURCE.write_bytes(r.content)
+    else:
+        b64 = re.sub(r"\s+", "", r.text)
+        b64 += "=" * ((4 - len(b64) % 4) % 4)
+        SOURCE.write_bytes(base64.b64decode(b64))
     from PIL import Image
     im = Image.open(SOURCE).convert("RGB")
     print("Source:", im.size, SOURCE.stat().st_size, "bytes", flush=True)
