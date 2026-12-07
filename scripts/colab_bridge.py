@@ -163,8 +163,16 @@ def main() -> int:
         print("\n".join(log), flush=True)
 
         try:
-            max_assign_retries = 12
-            retry_wait_sec = 90
+            # Free any lingering Colab sessions before allocating a new GPU runtime
+            for pre_cmd in ([cli, "--auth=adc", "list"], [cli, "--auth=adc", "stop"]):
+                try:
+                    pre = subprocess.run(pre_cmd, cwd=str(ROOT), text=True, capture_output=True, timeout=30, check=False, env=os.environ.copy())
+                    print(f"[colab_bridge] {' '.join(pre_cmd[1:])} -> rc={pre.returncode}: {(pre.stdout or '').strip()} {(pre.stderr or '').strip()}", flush=True)
+                except Exception as pre_exc:
+                    print(f"[colab_bridge] pre-cmd warning: {pre_exc}", flush=True)
+
+            max_assign_retries = 6
+            retry_wait_sec = 45
             proc = None
             for attempt in range(1, max_assign_retries + 1):
                 t_attempt = time.monotonic()
@@ -183,12 +191,14 @@ def main() -> int:
                 if (
                     proc.returncode != 0
                     and elapsed_attempt < 180
-                    and ("Service Unavailable" in combined_out or "Connection was lost" in combined_out)
+                    and ("Service Unavailable" in combined_out or "Connection was lost" in combined_out or "Allocation refused" in combined_out)
                     and attempt < max_assign_retries
                 ):
                     msg = f"[colab_bridge] Transient Colab GPU allocation/WS drop (attempt {attempt}/{max_assign_retries}, {elapsed_attempt:.1f}s). Retrying in {retry_wait_sec}s..."
                     print(msg, flush=True)
                     log.append(msg)
+                    if "Allocation refused" in combined_out:
+                        subprocess.run([cli, "--auth=adc", "stop"], cwd=str(ROOT), text=True, capture_output=True, timeout=30, check=False, env=os.environ.copy())
                     time.sleep(retry_wait_sec)
                     continue
                 break
