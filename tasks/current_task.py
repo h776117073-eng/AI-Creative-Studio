@@ -10,7 +10,15 @@ SOURCE_URL = "https://temp.4d4f16c61d89ec64e760039c4ec50717.r2.cloudflarestorage
 
 def run(cmd, **kw):
     print("+", cmd if isinstance(cmd, str) else " ".join(map(str,cmd)), flush=True)
-    subprocess.run(cmd, check=True, **kw)
+    # Surface complete pip/compiler diagnostics in the Colab task log.
+    if kw.pop("show_output", True):
+        p = subprocess.run(cmd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **kw)
+        if p.stdout:
+            print(p.stdout[-16000:], flush=True)
+        if p.returncode:
+            raise subprocess.CalledProcessError(p.returncode, cmd, output=p.stdout)
+    else:
+        subprocess.run(cmd, check=True, **kw)
 
 def main():
     print("=== 1/6 Download and verify original portrait ===", flush=True)
@@ -28,9 +36,13 @@ def main():
     triposr_dir = ROOT / "TripoSR"
     # Install runtime packages first. torchmcubes is a native extension; its isolated
     # PEP517 build often cannot see Colab's preinstalled PyTorch.
-    run([sys.executable, "-m", "pip", "install", "setuptools", "wheel", "ninja", "cmake",
-         "omegaconf==2.3.0", "einops==0.7.0", "transformers==4.35.0",
-         "trimesh==4.0.5", "imageio[ffmpeg]", "xatlas==0.0.9", "moderngl==5.10.0"])
+    run([sys.executable, "-m", "pip", "install", "--upgrade", "pip", "setuptools", "wheel"])
+    # Colab currently ships Python 3.13. Old pinned tokenizers/transformers wheels
+    # do not support it; use current binary-compatible releases instead.
+    run([sys.executable, "-m", "pip", "install", "--prefer-binary",
+         "ninja", "cmake", "omegaconf>=2.3.0", "einops>=0.7.0",
+         "transformers>=4.48.0", "trimesh>=4.0.5", "imageio[ffmpeg]",
+         "xatlas", "moderngl", "pyrender"])
     run([sys.executable, "-m", "pip", "install", "--no-build-isolation",
          "git+https://github.com/tatsy/torchmcubes.git"])
     sys.path.insert(0, str(triposr_dir))
