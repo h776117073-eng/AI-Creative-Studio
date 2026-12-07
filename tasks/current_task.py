@@ -14,10 +14,10 @@ ROOT = pathlib.Path("/content/character3d")
 ROOT.mkdir(parents=True, exist_ok=True)
 OUT = ROOT / "exports"
 OUT.mkdir(exist_ok=True)
-SOURCE = ROOT / "portrait.webp"
+SOURCE = ROOT / "portrait.jpg"
 SOURCE_B64_URL = (
     "https://raw.githubusercontent.com/h776117073-eng/AI-Creative-Studio/main/"
-    "assets/character_portrait_input.b64"
+    "assets/character_portrait_input_jpg.b64"
 )
 
 
@@ -220,7 +220,7 @@ print("RIG_EXPORTS_OK")
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
         for n in names:
             z.write(OUT / n, arcname=n)
-        z.write(SOURCE, arcname="portrait_source.webp")
+        z.write(SOURCE, arcname="portrait_source.jpg")
     manifest = {
         "source": str(SOURCE),
         "source_dimensions": list(im.size),
