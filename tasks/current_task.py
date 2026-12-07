@@ -1,5 +1,4 @@
 """Build a 3D character from the selected Drive portrait on a remote Google Colab T4 runtime."""
-from __future__ import annotations
 import os, sys, subprocess, pathlib, time, json, zipfile, requests, traceback
 
 ROOT = pathlib.Path("/content/character3d")
