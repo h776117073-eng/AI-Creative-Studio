@@ -24,7 +24,10 @@ def main():
 
     print("=== 2/6 Install reconstruction dependencies ===", flush=True)
     run([sys.executable, "-m", "pip", "install", "-q", "rembg", "trimesh", "pygltflib", "huggingface_hub<1.0"])
-    run([sys.executable, "-m", "pip", "install", "-q", "git+https://github.com/VAST-AI-Research/TripoSR.git"])
+    run(["git", "clone", "--depth", "1", "https://github.com/VAST-AI-Research/TripoSR.git", str(ROOT / "TripoSR")])
+    triposr_dir = ROOT / "TripoSR"
+    run([sys.executable, "-m", "pip", "install", "-q", "omegaconf==2.3.0", "einops==0.7.0", "transformers==4.35.0", "trimesh==4.0.5", "imageio[ffmpeg]", "xatlas==0.0.9", "moderngl==5.10.0", "torchmcubes @ git+https://github.com/tatsy/torchmcubes.git"])
+    sys.path.insert(0, str(triposr_dir))
     import torch, trimesh
     if not torch.cuda.is_available():
         raise RuntimeError("Colab GPU unavailable. Expected T4 accelerator.")
