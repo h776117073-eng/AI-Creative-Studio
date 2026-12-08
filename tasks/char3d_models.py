@@ -25,7 +25,7 @@ def run(cmd, cwd=None, env=None, timeout=1800):
             print("=== STDOUT ===\n" + res.stdout[-2500:], flush=True)
         if res.stderr:
             print("=== STDERR ===\n" + res.stderr[-2500:], file=sys.stderr, flush=True)
-        raise RuntimeError(f"Command failed ({res.returncode}): {' '.join(map(str, cmd))}\n{res.stderr[-1200:]}")
+        raise RuntimeError("Command failed ({res.returncode}): {' '.join(map(str, cmd))}\n{res.stderr[-1200:]}")
     return res
 
 
@@ -70,7 +70,7 @@ def run_triposr(work: pathlib.Path, dir_raw: pathlib.Path, rgba_png: pathlib.Pat
     run([sys.executable, "-m", "pip", "install", "--no-cache-dir", "--no-build-isolation", "git+https://github.com/tatsy/torchmcubes.git"], timeout=600)
 
     out_dir = work / "triposr_out"
-    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "0").mkdir(parents=True, exist_ok=True)
     run([
         sys.executable, str(triposr / "run.py"), str(rgba_png),
         "--output-dir", str(out_dir), "--device", "cuda:0",
@@ -107,7 +107,7 @@ def rig_character(work: pathlib.Path, dir_rigged: pathlib.Path, unrigged_glb: pa
     log("Running A-Pose auto-rigging (Armature + Capsule Skin Weights)...")
     result = auto_rig_character(
         str(unrigged_glb), str(rigged_fbx), method="template",
-        blender_executable=str(blender), up_axis="auto", top_k=4,
+        blender_executable=str(blender), up_aaxis="auto", top_k=4,
         weight_falloff=1.75, side_penalty=0.025, weight_method="capsules",
     )
     meta = {
