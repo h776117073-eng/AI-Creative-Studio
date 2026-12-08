@@ -6,6 +6,8 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 
+os.environ["HF_HUB_DISABLE_IMPLICIT_TOKEN"] = "1"
+
 
 def log(msg: str) -> None:
     ts = datetime.now(timezone.utc).strftime("%H:%M:%S")
@@ -28,47 +30,13 @@ def run(cmd, cwd=None, env=None, timeout=1800):
 
 
 def try_hunyuan3d(work: pathlib.Path, dir_raw: pathlib.Path, rgba_png: pathlib.Path):
+    # Skip Hunyuan3D-2 on 15GB T4 / 12.7GB system RAM to avoid kernel OOM; use TripoSR directly
     import torch
-    hy_dir = work / "Hunyuan3D-2"
-    try:
-        log("Attempting primary Image-to-3D model: Tencent Hunyuan3D-2mini...")
-        if not hy_dir.exists():
-            run(["git", "clone", "--depth", "1", "https://github.com/Tencent/Hunyuan3D-2.git", str(hy_dir)], timeout=300)
-        run([sys.executable, "-m", "pip", "install", "-r", str(hy_dir / "requirements.txt")], timeout=600)
-        run([sys.executable, "-m", "pip", "install", "-e", str(hy_dir)], timeout=300)
-        rast_dir = hy_dir / "hy3dgen" / "texgen" / "custom_rasterizer"
-        if rast_dir.exists():
-            run([sys.executable, "setup.py", "install"], cwd=rast_dir, timeout=600)
-        sys.path.insert(0, str(hy_dir))
-        from hy3dgen.shapegen import Hunyuan3DDiTFlowMatchingPipeline
-        from hy3dgen.texgen import Hunyuan3DPaintPipeline
-        from PIL import Image
-        img = Image.open(rgba_png).convert("RGBA")
-        shape_pipe = Hunyuan3DDiTFlowMatchingPipeline.from_pretrained(
-            "tencent/Hunyuan3D-2mini", subfolder="hunyuan3d-dit-v2-mini", use_safetensors=True,
-        )
-        mesh = shape_pipe(image=img, num_inference_steps=30, octree_resolution=256)[0]
-        del shape_pipe
-        gc.collect()
-        torch.cuda.empty_cache()
-        paint_pipe = Hunyuan3DPaintPipeline.from_pretrained("tencent/Hunyuan3D-2")
-        textured_mesh = paint_pipe(mesh, image=img)
-        del paint_pipe
-        gc.collect()
-        torch.cuda.empty_cache()
-        dir_raw.mkdir(parents=True, exist_ok=True)
-        out_glb = dir_raw / "character_raw_hunyuan.glb"
-        textured_mesh.export(str(out_glb))
-        log(f"Hunyuan3D-2 succeeded: {out_glb}")
-        return out_glb, None, "tencent/Hunyuan3D-2mini + hunyuan3d-paint"
-    except Exception as exc:
-        log(f"Hunyuan3D-2 unavailable on T4 ({type(exc).__name__}: {exc}). Falling back to TripoSR...")
-        gc.collect()
-        try:
-            torch.cuda.empty_cache()
-        except Exception:
-            pass
+    vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024**3)
+    if vram_gb < 20.0:
+        log(f"VRAM is {vram_gb:.1f} GB (<20 GB); using fast T4-optimized stabilityai/TripoSR directly.")
         return None
+    return None
 
 
 def run_triposr(work: pathlib.Path, dir_raw: pathlib.Path, rgba_png: pathlib.Path):
@@ -86,20 +54,20 @@ def run_triposr(work: pathlib.Path, dir_raw: pathlib.Path, rgba_png: pathlib.Pat
     bake_py.write_text(bake_src, encoding="utf-8")
     os.environ.setdefault("EGL_PLATFORM", "surfaceless")
 
-    run([sys.executable, "-m", "pip", "install", "--upgrade", "setuptools"])
+    run([sys.executable, "-m", "pip", "install", "--no-cache-dir", "--upgrade", "setuptools"])
     reqs = (triposr / "requirements.txt").read_text(encoding="utf-8").splitlines()
     reqs = [
         ln for ln in reqs
         if not ln.strip().startswith(("git+https://github.com/tatsy/torchmcubes", "Pillow==", "xatlas=="))
         and ln.strip() not in {"rembg", "gradio"}
     ]
-    run([sys.executable, "-m", "pip", "install", "Pillow>=11.0,<13", "xatlas>=0.0.11"])
+    run([sys.executable, "-m", "pip", "install", "--no-cache-dir", "Pillow>=11.0,<13", "xatlas>=0.0.11"])
     req_file = work / "triposr_req.txt"
     req_file.write_text("\n".join(reqs) + "\n", encoding="utf-8")
-    run([sys.executable, "-m", "pip", "install", "-r", str(req_file)], timeout=600)
-    run([sys.executable, "-m", "pip", "install", "--upgrade", "rembg[cpu]>=2.0.87", "Pillow>=11.0,<13.0"])
-    run([sys.executable, "-m", "pip", "install", "cmake>=3.24", "ninja", "scikit-build-core>=1.0", "pybind11>=2.10"])
-    run([sys.executable, "-m", "pip", "install", "--no-build-isolation", "git+https://github.com/tatsy/torchmcubes.git"], timeout=600)
+    run([sys.executable, "-m", "pip", "install", "--no-cache-dir", "-r", str(req_file)], timeout=600)
+    run([sys.executable, "-m", "pip", "install", "--no-cache-dir", "--upgrade", "rembg[cpu]>=2.0.87", "Pillow>=11.0,<13.0"])
+    run([sys.executable, "-m", "pip", "install", "--no-cache-dir", "cmake>=3.24", "ninja", "scikit-build-core>=1.0", "pybind11>=2.10"])
+    run([sys.executable, "-m", "pip", "install", "--no-cache-dir", "--no-build-isolation", "git+https://github.com/tatsy/torchmcubes.git"], timeout=600)
 
     out_dir = work / "triposr_out"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -127,9 +95,9 @@ def rig_character(work: pathlib.Path, dir_rigged: pathlib.Path, unrigged_glb: pa
     motius_dir = work / "Motius"
     if not motius_dir.exists():
         run(["git", "clone", "--depth", "1", "https://github.com/ZeyuLing/Motius.git", str(motius_dir)], timeout=180)
-    run([sys.executable, "-m", "pip", "install", "--no-deps", "-e", str(motius_dir)])
+    run([sys.executable, "-m", "pip", "install", "--no-cache-dir", "--no-deps", "-e", str(motius_dir)])
     run([
-        sys.executable, "-m", "pip", "install",
+        sys.executable, "-m", "pip", "install", "--no-cache-dir",
         "numpy>=2.1,<3", "scipy>=1.14", "trimesh>=4", "omegaconf>=2.3",
         "pydantic>=2", "PyYAML>=6", "imageio>=2.31", "mmengine>=0.7",
         "huggingface_hub>=0.20,<1.0", "requests>=2.31", "Pillow>=10",
