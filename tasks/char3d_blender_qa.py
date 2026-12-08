@@ -188,11 +188,22 @@ elif mode == "qa_rig":
         "preview_side.png": Vector((5.5, 0, 0.05)),
         "preview_back.png": Vector((0, 5.5, 0.05)),
     }
+    def safe_render(filepath):
+        scene.render.filepath = filepath
+        try:
+            bpy.ops.render.render(write_still=True)
+        except Exception as exc:
+            print("Render fallback to CYCLES due to:", exc)
+            scene.render.engine = "CYCLES"
+            scene.cycles.device = "CPU"
+            scene.cycles.samples = 24
+            scene.cycles.use_denoising = False
+            bpy.ops.render.render(write_still=True)
+
     for fname, offset in angles.items():
         cam.location = center + offset
         cam.rotation_euler = (center - cam.location).to_track_quat("-Z", "Y").to_euler()
-        scene.render.filepath = str(Path(preview_dir) / fname)
-        bpy.ops.render.render(write_still=True)
+        safe_render(str(Path(preview_dir) / fname))
 
     rig.show_in_front = True
     for obj in meshes:
@@ -202,8 +213,7 @@ elif mode == "qa_rig":
     scene.render.engine = "BLENDER_WORKBENCH"
     scene.display.shading.light = "STUDIO"
     scene.display.shading.show_xray = True
-    scene.render.filepath = str(Path(preview_dir) / "preview_rig_wireframe.png")
-    bpy.ops.render.render(write_still=True)
+    safe_render(str(Path(preview_dir) / "preview_rig_wireframe.png"))
 
     report = {
         "mesh_count": len(meshes),

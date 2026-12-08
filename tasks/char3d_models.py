@@ -58,10 +58,10 @@ def run_triposr(work: pathlib.Path, dir_raw: pathlib.Path, rgba_png: pathlib.Pat
     reqs = (triposr / "requirements.txt").read_text(encoding="utf-8").splitlines()
     reqs = [
         ln for ln in reqs
-        if not ln.strip().startswith(("git+https://github.com/tatsy/torchmcubes", "Pillow==", "xatlas=="))
+        if not ln.strip().startswith(("git+https://github.com/tatsy/torchmcubes", "Pillow==", "xatlas==", "trimesh=="))
         and ln.strip() not in {"rembg", "gradio"}
     ]
-    run([sys.executable, "-m", "pip", "install", "--no-cache-dir", "Pillow>=11.0,<13", "xatlas>=0.0.11"])
+    run([sys.executable, "-m", "pip", "install", "--no-cache-dir", "Pillow>=11.0,<13", "xatlas>=0.0.11", "trimesh>=4.5"])
     req_file = work / "triposr_req.txt"
     req_file.write_text("\n".join(reqs) + "\n", encoding="utf-8")
     run([sys.executable, "-m", "pip", "install", "--no-cache-dir", "-r", str(req_file)], timeout=600)
@@ -98,7 +98,7 @@ def rig_character(work: pathlib.Path, dir_rigged: pathlib.Path, unrigged_glb: pa
     run([sys.executable, "-m", "pip", "install", "--no-cache-dir", "--no-deps", "-e", str(motius_dir)])
     run([
         sys.executable, "-m", "pip", "install", "--no-cache-dir",
-        "numpy>=2.1,<3", "scipy>=1.14", "trimesh>=4", "omegaconf>=2.3",
+        "numpy>=2.1,<3", "scipy>=1.14", "trimesh>=4.5", "omegaconf>=2.3",
         "pydantic>=2", "PyYAML>=6", "imageio>=2.31", "mmengine>=0.7",
         "huggingface_hub>=0.20,<1.0", "requests>=2.31", "Pillow>=10",
     ])
