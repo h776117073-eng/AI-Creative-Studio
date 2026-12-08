@@ -25,7 +25,7 @@ def run(cmd, cwd=None, env=None, timeout=1800):
             print("=== STDOUT ===\n" + res.stdout[-2500:], flush=True)
         if res.stderr:
             print("=== STDERR ===\n" + res.stderr[-2500:], file=sys.stderr, flush=True)
-        raise RuntimeError("Command failed ({res.returncode}): {' '.join(map(str, cmd))}\n{res.stderr[-1200:]}")
+        raise RuntimeError(f"Command failed ({res.returncode}): {' '.join(map(str, cmd))}\n{res.stderr[-1200:]}")
     return res
 
 
@@ -107,7 +107,7 @@ def rig_character(work: pathlib.Path, dir_rigged: pathlib.Path, unrigged_glb: pa
     log("Running A-Pose auto-rigging (Armature + Capsule Skin Weights)...")
     result = auto_rig_character(
         str(unrigged_glb), str(rigged_fbx), method="template",
-        blender_executable=str(blender), up_aaxis="auto", top_k=4,
+        blender_executable=str(blender), up_axis="auto", top_k=4,
         weight_falloff=1.75, side_penalty=0.025, weight_method="capsules",
     )
     meta = {
