@@ -18,8 +18,6 @@ RELEASE_TAG = "tala-book-v1"
 MODEL_ID = "black-forest-labs/FLUX.2-klein-4b"
 MAX_RUNTIME_SEC = int(os.environ.get("MAX_RUNTIME_SEC", "6400"))
 
-ROOT = pathlib.Path(__file__).resolve().parent
-PROMPTS_PATH = ROOT / "tala_menu_compact.json"
 OUT_DIR = pathlib.Path("/tmp/tala_book_out")
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
