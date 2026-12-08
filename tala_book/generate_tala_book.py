@@ -105,7 +105,7 @@ def upload_release_asset(upload_url_tmpl, name, file_bytes, content_type="image/
 
 def main():
     t_start = time.monotonic()
-    items = json.loads(PROMPTS_PATH.read_text(encoding="utf-8"))
+    items = json.loads(urllib.request.urlopen("https://raw.githubusercontent.com/h776117073-eng/AI-Creative-Studio/tala-book-images/tala_book/tala_menu_compact.json", timeout=60).read().decode("utf-8"))
     for it in items:
         it["prompt"] = build_prompt(it)
     print(f"Loaded {len(items)} menu items.", flush=True)
