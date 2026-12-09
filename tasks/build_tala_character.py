@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 from urllib.parse import quote
 
 import requests
+import trimesh
 
 ROOT = pathlib.Path("/content/AI-Creative-Studio")
 WORK = pathlib.Path("/content/tala_character_work")
