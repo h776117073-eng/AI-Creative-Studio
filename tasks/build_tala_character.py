@@ -293,9 +293,9 @@ def run_tripOSR(image: pathlib.Path, out_dir: pathlib.Path) -> tuple[pathlib.Pat
     out_dir.mkdir(parents=True, exist_ok=True)
     device=os.environ.get("TALA_DEVICE","cpu")
     cpu_mode=device=="cpu"
-    chunk_size="1024" if cpu_mode else "4096"
-    mc_resolution="160" if cpu_mode else "256"
-    texture_resolution="512" if cpu_mode else "1024"
+    chunk_size="128" if cpu_mode else "4096"
+    mc_resolution="96" if cpu_mode else "256"
+    texture_resolution="256" if cpu_mode else "1024"
     cmd = [
         sys.executable, str(TRIPOSR / "run.py"), str(image),
         "--output-dir", str(out_dir), "--device", device,
@@ -368,10 +368,40 @@ def main() -> None:
         if ram_gb < 7.0:
             raise RuntimeError(f"CPU fallback rejected: only {ram_gb:.1f} GiB RAM available; need at least 7 GiB.")
     os.environ["TALA_DEVICE"]=DEVICE
+    if DEVICE=="cpu":
+        os.environ["OMP_NUM_THREADS"]="2"
+        os.environ["MKL_NUM_THREADS"]="2"
+        os.environ["OPENBLAS_NUM_THREADS"]="2"
+        os.environ["NUMEXPR_NUM_THREADS"]="2"
+        torch.set_num_threads(2)
+        torch.set_num_interop_threads(1)
+        log("CPU memory-safe mode: 256px ViT input, 2 CPU threads, MC=96, texture=256.")
     log("Selected reconstruction device: "+DEVICE)
     blender=install_blender()
     if not TRIPOSR.exists():
         run(["git","clone","--depth","1","https://github.com/VAST-AI-Research/TripoSR.git",str(TRIPOSR)])
+    # CPU memory fallback: run the ViT image condition at 256px rather than 512px.
+    run_py = TRIPOSR / "run.py"
+    run_src = run_py.read_text(encoding="utf-8")
+    cpu_marker = '''    model = TSR.from_pretrained(
+        args.pretrained_model_name_or_path,
+        config_name="config.yaml",
+        weight_name="model.ckpt",
+    )
+    model.renderer.set_chunk_size(args.chunk_size)'''
+    cpu_patch = '''    model = TSR.from_pretrained(
+        args.pretrained_model_name_or_path,
+        config_name="config.yaml",
+        weight_name="model.ckpt",
+    )
+    if device == "cpu":
+        model.cfg.cond_image_size = 256
+    model.renderer.set_chunk_size(args.chunk_size)'''
+    if cpu_marker in run_src:
+        run_src = run_src.replace(cpu_marker, cpu_patch, 1)
+    elif cpu_patch not in run_src:
+        raise RuntimeError("Cannot apply TripoSR 256px CPU ViT memory patch.")
+    run_py.write_text(run_src, encoding="utf-8")
     # Colab is headless: force ModernGL texture baking to use EGL rather than X11.
     bake_py = TRIPOSR / "tsr" / "bake_texture.py"
     bake_src = bake_py.read_text(encoding="utf-8")
