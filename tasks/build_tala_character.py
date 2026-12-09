@@ -292,12 +292,17 @@ print("RIG_QA_OK",json.dumps(report))
 
 def run_tripOSR(image: pathlib.Path, out_dir: pathlib.Path) -> tuple[pathlib.Path, pathlib.Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
+    device=os.environ.get("TALA_DEVICE","cpu")
+    cpu_mode=device=="cpu"
+    chunk_size="1024" if cpu_mode else "4096"
+    mc_resolution="160" if cpu_mode else "256"
+    texture_resolution="512" if cpu_mode else "1024"
     cmd = [
         sys.executable, str(TRIPOSR / "run.py"), str(image),
-        "--output-dir", str(out_dir), "--device", "cuda:0",
-        "--chunk-size", "4096", "--mc-resolution", "256",
+        "--output-dir", str(out_dir), "--device", device,
+        "--chunk-size", chunk_size, "--mc-resolution", mc_resolution,
         "--model-save-format", "obj", "--bake-texture",
-        "--texture-resolution", "1024",
+        "--texture-resolution", texture_resolution,
     ]
     run(cmd, cwd=TRIPOSR)
     # TripoSR enumerates each supplied image directory as 0 for a single-image call.
@@ -350,11 +355,21 @@ def main() -> None:
     download_reference(ref_base + "/tala_neutral_geometry_reference.webp", inputs/"tala_neutral_geometry_reference.webp")
     download_reference(ref_base + "/tala_identity_reference.webp", inputs/"tala_identity_reference.webp")
     import torch
-    if not torch.cuda.is_available():
-        raise RuntimeError("A CUDA GPU is required. Select T4/L4/A100 in the workflow.")
-    log("GPU: "+torch.cuda.get_device_name(0))
-    if torch.cuda.get_device_properties(0).total_memory < 5*1024**3:
-        raise RuntimeError("GPU has less than 5 GiB VRAM; TripoSR requires about 6 GiB.")
+    if torch.cuda.is_available():
+        DEVICE="cuda:0"
+        log("GPU: "+torch.cuda.get_device_name(0))
+        vram=torch.cuda.get_device_properties(0).total_memory
+        if vram < 5*1024**3:
+            log(f"GPU VRAM is only {vram/1024**3:.1f} GiB; lowering reconstruction settings.")
+    else:
+        DEVICE="cpu"
+        import psutil
+        ram_gb=psutil.virtual_memory().available/1024**3
+        log(f"No CUDA GPU assigned; using CPU fallback. Available RAM: {ram_gb:.1f} GiB.")
+        if ram_gb < 7.0:
+            raise RuntimeError(f"CPU fallback rejected: only {ram_gb:.1f} GiB RAM available; need at least 7 GiB.")
+    os.environ["TALA_DEVICE"]=DEVICE
+    log("Selected reconstruction device: "+DEVICE)
     blender=install_blender()
     if not TRIPOSR.exists():
         run(["git","clone","--depth","1","https://github.com/VAST-AI-Research/TripoSR.git",str(TRIPOSR)])
