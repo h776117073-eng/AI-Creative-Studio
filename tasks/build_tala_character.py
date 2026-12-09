@@ -14,7 +14,6 @@ from datetime import datetime, timezone
 from urllib.parse import quote
 
 import requests
-import trimesh
 
 ROOT = pathlib.Path("/content/AI-Creative-Studio")
 WORK = pathlib.Path("/content/tala_character_work")
@@ -443,6 +442,7 @@ def main() -> None:
         attach_texture_and_export_obj(obj,texture,source_glb,source_blend,blender)
         rigged_fbx=base/(char_id+"_SMPL22_rigged.fbx")
         motius=rig_with_motius(source_glb,rigged_fbx,blender)
+        import trimesh  # Installed by rig_with_motius before this QA stage.
         rigged_glb=base/(char_id+"_SMPL22_rigged.glb")
         blend=base/(char_id+"_SMPL22_rigged.blend")
         preview=base/(char_id+"_preview.png")
