@@ -1,7 +1,5 @@
 #!/usr/bin/env python3
 """Build one TALA candidate from a neutral separated-limb reference and a separate identity reference."""
-from __future__ import annotations
-
 import base64
 import hashlib
 import json
