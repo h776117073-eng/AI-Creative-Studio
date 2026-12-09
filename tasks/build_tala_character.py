@@ -1,10 +1,18 @@
 #!/usr/bin/env python3
 """Tala-only Colab build using the repo's TripoSR + Blender + Motius pipeline.
 Neutral pose drives geometry; original seated artwork is retained as identity reference.
+This task is executed by Colab CLI in a notebook kernel, so it must not depend on __file__.
 """
 from pathlib import Path
+import subprocess
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path("/content/AI-Creative-Studio")
+if not (ROOT / "tasks" / "build_character_assets.py").is_file():
+    ROOT.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(
+        ["git", "clone", "--depth", "1", "https://github.com/h776117073-eng/AI-Creative-Studio.git", str(ROOT)],
+        check=True
+    )
 source_path = ROOT / "tasks" / "build_character_assets.py"
 source = source_path.read_text(encoding="utf-8")
 
