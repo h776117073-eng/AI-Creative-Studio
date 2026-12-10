@@ -410,10 +410,23 @@ def build_materials():
         "Mat_Plant_Leaf", hex_to_rgba("#2D5E27"),
         roughness=0.42, subsurface=0.22, noise_scale=40.0, bump_strength=0.02
     )
-    mats["glass"] = _make_principled(
-        "Mat_Window_Glass", hex_to_rgba("#DCE8F7"),
-        roughness=0.07, transmission=0.90, ior=1.51, noise_scale=8.0, bump_strength=0.008
-    )
+    # Fast architectural glass (warm interior reflection + clear night view without slow caustics)
+    glass_mat = bpy.data.materials.new("Mat_Window_Glass")
+    glass_mat.use_nodes = True
+    gnt = glass_mat.node_tree
+    gnt.nodes.clear()
+    gout = gnt.nodes.new("ShaderNodeOutputMaterial")
+    gmix = gnt.nodes.new("ShaderNodeMixShader")
+    gtransp = gnt.nodes.new("ShaderNodeBsdfTransparent")
+    gtransp.inputs["Color"].default_value = hex_to_rgba("#E4EEFA")
+    ggloss = gnt.nodes.new("ShaderNodeBsdfGlossy")
+    ggloss.inputs["Color"].default_value = hex_to_rgba("#FFE4BA")
+    ggloss.inputs["Roughness"].default_value = 0.06
+    gmix.inputs["Fac"].default_value = 0.14
+    gnt.links.new(gtransp.outputs["BSDF"], gmix.inputs[1])
+    gnt.links.new(ggloss.outputs["BSDF"], gmix.inputs[2])
+    gnt.links.new(gmix.outputs["Shader"], gout.inputs["Surface"])
+    mats["glass"] = glass_mat
     mats["snow"] = _make_principled(
         "Mat_Snowflake", hex_to_rgba("#E6F2FF"),
         roughness=0.3, emission_color=hex_to_rgba("#99C2FF"), emission_strength=0.8, bump_strength=0.0
@@ -1354,11 +1367,11 @@ def build_animation(tala, cafe, lights, mats):
 
     # --- Café Lights Warmth Swell (Shot 4 & 5) + Gentle Fade Out ---
     for f, p_en, bg_en, fk_en in [
-        (1,   26.0, 14.0, 12.0),
-        (320, 28.0, 16.0, 14.0),
-        (365, 78.0, 65.0, 28.0),
-        (460, 82.0, 68.0, 30.0),
-        (480, 6.0,  4.0,  2.0),
+        (1,   42.0, 24.0, 18.0),
+        (320, 46.0, 28.0, 22.0),
+        (365, 96.0, 82.0, 36.0),
+        (460, 98.0, 84.0, 38.0),
+        (480, 8.0,  6.0,  3.0),
     ]:
         lights["pendant_main"].data.energy = p_en
         lights["pendant_main"].data.keyframe_insert(data_path="energy", frame=f)
@@ -1597,14 +1610,14 @@ def configure_render_engine(samples=36):
 
     scene.cycles.samples = samples
     scene.cycles.use_adaptive_sampling = True
-    scene.cycles.adaptive_threshold = 0.03
+    scene.cycles.adaptive_threshold = 0.05
     scene.cycles.use_denoising = True
     scene.cycles.denoiser = "OPENIMAGEDENOISE"
-    scene.cycles.max_bounces = 4
-    scene.cycles.diffuse_bounces = 2
-    scene.cycles.glossy_bounces = 2
-    scene.cycles.transmission_bounces = 4
-    scene.cycles.transparent_max_bounces = 6
+    scene.cycles.max_bounces = 3
+    scene.cycles.diffuse_bounces = 1
+    scene.cycles.glossy_bounces = 1
+    scene.cycles.transmission_bounces = 2
+    scene.cycles.transparent_max_bounces = 4
 
     scene.view_settings.view_transform = "AgX"
     scene.view_settings.look = "AgX - Medium High Contrast"
@@ -1622,7 +1635,8 @@ def render_film(args, cams, out_dir):
         blend_path = out_dir / "tala_scene.blend"
         bpy.ops.wm.save_as_mainfile(filepath=str(blend_path))
 
-        # Render 3 required Tala previews (frame 425 = standing/happy neutral pose)
+        # Render 3 required Tala previews (frame 420 = standing/happy neutral pose, or frame 1 for seated)
+        # Temporarily pose Tala in clean neutral standing pose at frame 425 for Front/Side/Closeup checks
         scene.frame_set(425)
         end_title = bpy.data.objects.get("End_Title_Card")
         if end_title:
