@@ -46,6 +46,7 @@ task = root / "tasks" / "build_tala_character.py"
 if not task.is_file():
     raise FileNotFoundError(task)
 
+print("[tala-launcher] Production accelerator preference: H100 -> A100 -> L4 -> T4 (allocation-only fallback).", flush=True)
 print("[tala-launcher] UTC:", datetime.now(timezone.utc).isoformat(), flush=True)
 print("[tala-launcher] Python:", sys.version, flush=True)
 print("[tala-launcher] Repository HEAD:", subprocess.run(
