@@ -399,17 +399,17 @@ def main() -> None:
     WORK.mkdir(parents=True,exist_ok=True); OUT.mkdir(parents=True,exist_ok=True)
     inputs=WORK/"private_inputs"; inputs.mkdir(exist_ok=True)
     ref_base = "https://raw.githubusercontent.com/h776117073-eng/AI-Creative-Studio/main/assets/tala_character_references"
-    geometry_input = inputs / "tala_geometry_apose_master.webp"
-    identity_input = inputs / "tala_identity_contact_reference.webp"
-    download_reference(ref_base + "/tala_geometry_apose_master.webp", geometry_input)
-    download_reference(ref_base + "/tala_identity_contact_reference.webp", identity_input)
+    geometry_input = inputs / "tala_front_apose.jpg"
+    identity_input = inputs / "tala_identity_reference.webp"
+    download_reference("https://raw.githubusercontent.com/h776117073-eng/AI-Creative-Studio/main/assets/tala_front_apose.jpg", geometry_input)
+    download_reference(ref_base + "/tala_identity_reference.webp", identity_input)
     from PIL import Image
     with Image.open(geometry_input) as im:
         geometry_dimensions = list(im.size)
     with Image.open(identity_input) as im:
         identity_dimensions = list(im.size)
-    if geometry_dimensions[0] < 700 or geometry_dimensions[1] < 1000:
-        raise RuntimeError(f"Geometry master is below required resolution: {geometry_dimensions}")
+    if geometry_dimensions[0] < 512 or geometry_dimensions[1] < 512:
+        raise RuntimeError(f"Geometry source must be at least 512x512 pixels; received: {geometry_dimensions}")
     geometry_hash = hashlib.sha256(geometry_input.read_bytes()).hexdigest()
     identity_hash = hashlib.sha256(identity_input.read_bytes()).hexdigest()
     log("Geometry master: " + json.dumps({"file": geometry_input.name, "dimensions": geometry_dimensions, "sha256": geometry_hash}))
@@ -659,10 +659,10 @@ def main() -> None:
     }
     (OUT/"reverse_analysis_character_map.json").write_text(json.dumps(integration,ensure_ascii=False,indent=2),encoding="utf-8")
     report={"schema_version":"1.0","created_utc":datetime.now(timezone.utc).isoformat(),
-            "geometry_reference":{"file":"tala_geometry_apose_master.webp","sha256":geometry_hash,
+            "geometry_reference":{"file":"tala_front_apose.jpg","sha256":geometry_hash,
              "dimensions":geometry_dimensions,"purpose":"exclusive geometry input: one full-body front A-pose with visibly separated arms and legs"},
-            "identity_reference":{"file":"tala_identity_contact_reference.webp","sha256":identity_hash,
-             "dimensions":identity_dimensions,"purpose":"multi-view identity audit only; never fed to single-image geometry reconstruction",
+            "identity_reference":{"file":"tala_identity_reference.webp","sha256":identity_hash,
+             "dimensions":identity_dimensions,"purpose":"separate identity-only visual reference; never fed to single-image geometry reconstruction",
              "identity_features":["large brown eyes","visible freckles","dark-brown messy bun and fringe",
                                   "white COFFEE IS MY BFF T-shirt","brown joggers","white sneakers","wrist bracelets"],
              "visual_match_status":"PENDING_VISUAL_REVIEW"},
