@@ -33,7 +33,7 @@ jobs:
 
       - name: Install Blender 4.2.3 LTS
         run: |
-          curl -sSL https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz -o blender.tar.xz
+          curl -sSL --retry 5 --retry-delay 5 https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz -o blender.tar.xz
           tar -xf blender.tar.xz
           mv blender-4.2.3-linux-x64 /tmp/blender
           rm blender.tar.xz
@@ -86,21 +86,38 @@ jobs:
 
       - name: Install Blender 4.2.3 LTS
         run: |
-          curl -sSL https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz -o blender.tar.xz
+          curl -sSL --retry 5 --retry-delay 5 https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz -o blender.tar.xz
           tar -xf blender.tar.xz
           mv blender-4.2.3-linux-x64 /tmp/blender
           rm blender.tar.xz
           /tmp/blender/4.2/python/bin/python3.11 -m pip install -q pillow arabic-reshaper python-bidi
 
-      - name: Render chunk ${{ matrix.chunk }} (24 frames)
+      - name: Render chunk ${{ matrix.chunk }} (24 frames with per-frame retry)
         run: |
           START=$(( ${{ matrix.chunk }} * 24 + 1 ))
           END=$(( (${{ matrix.chunk }} + 1) * 24 ))
           echo "Rendering frames $START..$END"
-          /tmp/blender/blender -b --python tala_film/build_tala_film.py -- \
-            --mode render --start $START --end $END --samples ${{ github.event.inputs.samples || '16' }} --out ./tala_output
+          for f in $(seq $START $END); do
+            FNAME=$(printf "./tala_output/frames/frame_%04d.png" $f)
+            if [ -s "$FNAME" ]; then
+              continue
+            fi
+            for attempt in 1 2 3 4 5; do
+              /tmp/blender/blender -b --python tala_film/build_tala_film.py -- \
+                --mode render --start $f --end $f --samples ${{ github.event.inputs.samples || '16' }} --out ./tala_output && break
+              echo "Frame $f attempt $attempt failed (exit $?), retrying..."
+              sleep 2
+            done
+            if [ ! -s "$FNAME" ]; then
+              echo "Failed to render $FNAME after 5 attempts!"
+              exit 1
+            fi
+          done
           if [ "${{ matrix.chunk }}" = "0" ]; then
-            /tmp/blender/blender -b --python tala_film/build_tala_film.py -- --mode preview --out ./tala_preview
+            for attempt in 1 2 3; do
+              /tmp/blender/blender -b --python tala_film/build_tala_film.py -- --mode preview --out ./tala_preview && break
+              sleep 2
+            done
             cp ./tala_preview/tala_scene.blend ./tala_output/
             cp ./tala_preview/preview_front.png ./tala_output/
             cp ./tala_preview/preview_side.png ./tala_output/
