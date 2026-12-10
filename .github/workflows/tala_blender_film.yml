@@ -1,0 +1,158 @@
+name: Tala 3D Film (Blender Procedural)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Execution mode: preview (3 previews + 5 shot keyframes) or render (full 480-frame 1080p24 MP4)"
+        required: true
+        type: choice
+        options: ["preview", "render"]
+        default: "preview"
+      samples:
+        description: "Cycles samples per frame"
+        required: false
+        type: string
+        default: "32"
+
+permissions:
+  contents: write
+
+jobs:
+  preview:
+    if: ${{ github.event.inputs.mode == 'preview' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system deps & Arabic fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -qq -y ffmpeg fonts-noto-core libxrender1 libxi6 libgl1 libxkbcommon0 xz-utils
+
+      - name: Install Blender 4.2.3 LTS
+        run: |
+          curl -sSL https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz -o blender.tar.xz
+          tar -xf blender.tar.xz
+          mv blender-4.2.3-linux-x64 /tmp/blender
+          rm blender.tar.xz
+          /tmp/blender/4.2/python/bin/python3.11 -m pip install -q pillow arabic-reshaper python-bidi
+
+      - name: Build scene & render 3 previews + 5 shot keyframes
+        run: |
+          /tmp/blender/blender -b --python tala_film/build_tala_film.py -- --mode preview --out ./tala_output
+          ls -lh ./tala_output
+
+      - name: Upload preview artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tala-preview-output
+          path: tala_output/
+
+      - name: Publish preview release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create tala-preview-v1 --title "Tala 3D Film Preview" --notes "3 character previews + 5 shot keyframes + .blend + audio" --clobber || true
+          gh release upload tala-preview-v1 \
+            tala_output/preview_front.png \
+            tala_output/preview_side.png \
+            tala_output/preview_closeup.png \
+            tala_output/qa_shot_1.png \
+            tala_output/qa_shot_2.png \
+            tala_output/qa_shot_3.png \
+            tala_output/qa_shot_4.png \
+            tala_output/qa_shot_5.png \
+            tala_output/tala_scene.blend \
+            tala_output/tala_audio.wav \
+            --clobber
+
+  render-chunks:
+    if: ${{ github.event.inputs.mode == 'render' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system deps & Arabic fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -qq -y fonts-noto-core libxrender1 libxi6 libgl1 libxkbcommon0 xz-utils
+
+      - name: Install Blender 4.2.3 LTS
+        run: |
+          curl -sSL https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz -o blender.tar.xz
+          tar -xf blender.tar.xz
+          mv blender-4.2.3-linux-x64 /tmp/blender
+          rm blender.tar.xz
+          /tmp/blender/4.2/python/bin/python3.11 -m pip install -q pillow arabic-reshaper python-bidi
+
+      - name: Render chunk ${{ matrix.chunk }} (24 frames)
+        run: |
+          START=$(( ${{ matrix.chunk }} * 24 + 1 ))
+          END=$(( (${{ matrix.chunk }} + 1) * 24 ))
+          echo "Rendering frames $START..$END"
+          /tmp/blender/blender -b --python tala_film/build_tala_film.py -- \
+            --mode render --start $START --end $END --samples ${{ github.event.inputs.samples || '32' }} --out ./tala_output
+          if [ "${{ matrix.chunk }}" = "0" ]; then
+            /tmp/blender/blender -b --python tala_film/build_tala_film.py -- --mode preview --out ./tala_preview
+            cp ./tala_preview/tala_scene.blend ./tala_output/
+            cp ./tala_preview/preview_front.png ./tala_output/
+            cp ./tala_preview/preview_side.png ./tala_output/
+            cp ./tala_preview/preview_closeup.png ./tala_output/
+          fi
+
+      - name: Upload chunk artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tala-chunk-${{ matrix.chunk }}
+          path: tala_output/
+
+  finalize-film:
+    needs: render-chunks
+    if: ${{ github.event.inputs.mode == 'render' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -qq -y ffmpeg
+
+      - name: Download all chunk artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: tala-chunk-*
+          path: all_chunks/
+          merge-multiple: true
+
+      - name: Stitch 480 frames + procedural audio to 1080p 24fps MP4
+        run: |
+          ls -la all_chunks/
+          COUNT=$(ls all_chunks/frames/frame_*.png | wc -l)
+          echo "Total rendered frames: $COUNT"
+          ffmpeg -y -framerate 24 -i all_chunks/frames/frame_%04d.png -i all_chunks/tala_audio.wav \
+            -c:v libx264 -pix_fmt yuv420p -crf 17 -preset slow \
+            -c:a aac -b:a 192k -shortest \
+            tala_short_film_1080p_24fps.mp4
+          ls -lh tala_short_film_1080p_24fps.mp4
+
+      - name: Publish Final Film Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create tala-film-v1 --title "Tala 3D Animated Short Film (1080p 24fps)" --notes "20s 3D procedural Blender short film + .blend + Python script + 3 previews" --clobber || true
+          gh release upload tala-film-v1 \
+            tala_short_film_1080p_24fps.mp4 \
+            all_chunks/tala_scene.blend \
+            all_chunks/tala_audio.wav \
+            all_chunks/preview_front.png \
+            all_chunks/preview_side.png \
+            all_chunks/preview_closeup.png \
+            tala_film/build_tala_film.py \
+            --clobber
