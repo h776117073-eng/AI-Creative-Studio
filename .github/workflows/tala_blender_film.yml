@@ -13,7 +13,7 @@ on:
         description: "Cycles samples per frame"
         required: false
         type: string
-        default: "32"
+        default: "16"
 
 permissions:
   contents: write
@@ -54,7 +54,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create tala-preview-v1 --title "Tala 3D Film Preview" --notes "3 character previews + 5 shot keyframes + .blend + audio" --clobber || true
+          gh release create tala-preview-v1 --title "Tala 3D Film Preview" --notes "3 character previews + 5 shot keyframes + .blend + audio" || true
           gh release upload tala-preview-v1 \
             tala_output/preview_front.png \
             tala_output/preview_side.png \
@@ -71,7 +71,7 @@ jobs:
   render-chunks:
     if: ${{ github.event.inputs.mode == 'render' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -98,7 +98,7 @@ jobs:
           END=$(( (${{ matrix.chunk }} + 1) * 24 ))
           echo "Rendering frames $START..$END"
           /tmp/blender/blender -b --python tala_film/build_tala_film.py -- \
-            --mode render --start $START --end $END --samples ${{ github.event.inputs.samples || '32' }} --out ./tala_output
+            --mode render --start $START --end $END --samples ${{ github.event.inputs.samples || '16' }} --out ./tala_output
           if [ "${{ matrix.chunk }}" = "0" ]; then
             /tmp/blender/blender -b --python tala_film/build_tala_film.py -- --mode preview --out ./tala_preview
             cp ./tala_preview/tala_scene.blend ./tala_output/
@@ -146,7 +146,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create tala-film-v1 --title "Tala 3D Animated Short Film (1080p 24fps)" --notes "20s 3D procedural Blender short film + .blend + Python script + 3 previews" --clobber || true
+          gh release create tala-film-v1 --title "Tala 3D Animated Short Film (1080p 24fps)" --notes "20s 3D procedural Blender short film + .blend + Python script + 3 previews" || true
           gh release upload tala-film-v1 \
             tala_short_film_1080p_24fps.mp4 \
             all_chunks/tala_scene.blend \
