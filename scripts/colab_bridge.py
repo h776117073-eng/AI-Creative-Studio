@@ -62,38 +62,33 @@ def notebook_to_python(nb_path: pathlib.Path) -> str:
 
 
 def wrap_with_heartbeat_and_env(inner_code: str, forwarded_env: dict[str, str]) -> str:
-    # Future imports must be at module scope. Move them ahead of the wrapper body
-    # rather than indenting them inside the generated try block.
+    # Keep Python future imports at module scope before the heartbeat wrapper.
     future_imports = []
     body_lines = []
     for line in inner_code.splitlines():
-        if line.lstrip().startswith("from __future__ import "):
-            future_imports.append(line.strip())
+        stripped = line.strip()
+        if stripped.startswith("from __future__ import "):
+            future_imports.append(stripped)
         else:
             body_lines.append(line)
-    future_prefix = "\\n".join(dict.fromkeys(future_imports))
-    if future_prefix:
-        future_prefix += "\\n"
-    # Secrets are injected into the ephemeral Colab script, never printed to logs.
-    env_setup = "".join(
-        f"os.environ[{key!r}] = {value!r}\\n"
+    wrapped_lines = list(dict.fromkeys(future_imports))
+    wrapped_lines.extend(["import os, sys, threading"])
+    wrapped_lines.extend(
+        f"os.environ[{key!r}] = {value!r}"
         for key, value in forwarded_env.items()
         if value
     )
-    return (
-        future_prefix
-        + "import os, sys, threading\\n"
-        + env_setup
-        + "_stop_hb = threading.Event()\\n"
-        + "def _hb():\\n"
-        + "    while not _stop_hb.wait(15):\\n"
-        + "        print('[heartbeat] still running...', flush=True)\\n"
-        + "threading.Thread(target=_hb, daemon=True).start()\\n"
-        + "try:\\n"
-        + "\\n".join("    " + ln for ln in body_lines)
-        + "\\nfinally:\\n"
-        + "    _stop_hb.set()\\n"
-    )
+    wrapped_lines.extend([
+        "_stop_hb = threading.Event()",
+        "def _hb():",
+        "    while not _stop_hb.wait(15):",
+        "        print('[heartbeat] still running...', flush=True)",
+        "threading.Thread(target=_hb, daemon=True).start()",
+        "try:",
+    ])
+    wrapped_lines.extend("    " + line for line in body_lines)
+    wrapped_lines.extend(["finally:", "    _stop_hb.set()"])
+    return "\n".join(wrapped_lines) + "\n"
 def main() -> int:
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     log: list[str] = []
