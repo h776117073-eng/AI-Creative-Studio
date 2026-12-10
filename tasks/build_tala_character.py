@@ -482,26 +482,22 @@ def main() -> None:
     blender=install_blender()
     if not TRIPOSR.exists():
         run(["git","clone","--depth","1","https://github.com/VAST-AI-Research/TripoSR.git",str(TRIPOSR)])
-    # Keep TripoSR's native 512px conditioning for the full-resolution reference and GPU run.
+    # This is a CUDA-only production build. Verify the upstream API markers,
+    # but do not apply the obsolete CPU ViT-size patch to run.py.
     run_py = TRIPOSR / "run.py"
     run_src = run_py.read_text(encoding="utf-8")
-    cpu_marker = '''    model = TSR.from_pretrained(
-        args.pretrained_model_name_or_path,
-        config_name="config.yaml",
-        weight_name="model.ckpt",
+    required_triposr_markers = (
+        "model = TSR.from_pretrained(",
+        "model.renderer.set_chunk_size(args.chunk_size)",
+        "model.to(device)",
     )
-    model.renderer.set_chunk_size(args.chunk_size)'''
-    cpu_patch = '''    model = TSR.from_pretrained(
-        args.pretrained_model_name_or_path,
-        config_name="config.yaml",
-        weight_name="model.ckpt",
-    )
-    model.renderer.set_chunk_size(args.chunk_size)'''
-    if cpu_marker in run_src:
-        run_src = run_src.replace(cpu_marker, cpu_patch, 1)
-    elif cpu_patch not in run_src:
-        raise RuntimeError("Cannot apply TripoSR 256px CPU ViT memory patch.")
-    run_py.write_text(run_src, encoding="utf-8")
+    missing_triposr_markers = [marker for marker in required_triposr_markers if marker not in run_src]
+    if missing_triposr_markers:
+        raise RuntimeError(
+            "Unsupported TripoSR run.py API; required CUDA setup lines are missing: "
+            + repr(missing_triposr_markers)
+        )
+    log("TripoSR CUDA entry point verified; upstream model code is left unmodified.")
     # Colab is headless: force ModernGL texture baking to use EGL rather than X11.
     bake_py = TRIPOSR / "tsr" / "bake_texture.py"
     bake_src = bake_py.read_text(encoding="utf-8")
