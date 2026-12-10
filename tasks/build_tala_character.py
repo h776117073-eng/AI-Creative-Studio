@@ -29,12 +29,42 @@ SMPL22 = [
     "R_Shoulder", "L_Elbow", "R_Elbow", "L_Wrist", "R_Wrist",
 ]
 
+LOG_FILE = WORK / "tala_build.log"
+
 def log(message: str) -> None:
-    print(f"[character-assets] {message}", flush=True)
+    line = f"[{datetime.now(timezone.utc).isoformat()}] [character-assets] {message}"
+    print(line, flush=True)
+    WORK.mkdir(parents=True, exist_ok=True)
+    with LOG_FILE.open("a", encoding="utf-8") as stream:
+        stream.write(line + "\\n")
+
+def checkpoint(stage: str, **details) -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    payload = {"stage": stage, "updated_utc": datetime.now(timezone.utc).isoformat(), **details}
+    (OUT / "stage_checkpoint.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    log("CHECKPOINT " + json.dumps(payload, ensure_ascii=False))
 
 def run(command: list[str], *, cwd: pathlib.Path | None = None, env=None) -> None:
     log("$ " + " ".join(map(str, command)))
-    subprocess.run(command, cwd=str(cwd) if cwd else None, env=env, check=True)
+    proc = subprocess.Popen(
+        command, cwd=str(cwd) if cwd else None, env=env,
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1
+    )
+    captured = []
+    assert proc.stdout is not None
+    for line in proc.stdout:
+        print(line, end="", flush=True)
+        captured.append(line)
+        WORK.mkdir(parents=True, exist_ok=True)
+        with LOG_FILE.open("a", encoding="utf-8") as stream:
+            stream.write(line)
+    code = proc.wait()
+    if code != 0:
+        tail = "".join(captured)[-16000:]
+        raise RuntimeError(
+            f"Command failed with exit code {code}: {' '.join(map(str, command))}\\n"
+            f"Captured output tail (last 16000 chars):\\n{tail}"
+        )
 
 def decode_secret(name: str, path: pathlib.Path) -> None:
     value = os.environ.get(name, "")
@@ -51,14 +81,27 @@ def decode_secret(name: str, path: pathlib.Path) -> None:
     log(f"{name}: private input validated ({len(raw)} bytes).")
 
 def download_reference(url: str, path: pathlib.Path) -> None:
-    response = requests.get(url, timeout=(30, 180))
-    response.raise_for_status()
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(response.content)
-    from PIL import Image
-    with Image.open(path) as im:
-        im.verify()
-    log(f"Reference verified: {path.name} ({path.stat().st_size} bytes)")
+    last_error = None
+    for attempt in range(1, 5):
+        try:
+            response = requests.get(url, timeout=(30, 180))
+            response.raise_for_status()
+            temp = path.with_suffix(path.suffix + ".part")
+            temp.write_bytes(response.content)
+            from PIL import Image
+            with Image.open(temp) as im:
+                im.verify()
+            temp.replace(path)
+            with Image.open(path) as im:
+                width, height = im.size
+            log(f"Reference verified: {path.name} ({path.stat().st_size} bytes, {width}x{height})")
+            return
+        except Exception as exc:
+            last_error = exc
+            log(f"Reference download attempt {attempt}/4 failed: {type(exc).__name__}: {exc}")
+            time.sleep(min(8 * (2 ** (attempt - 1)), 45))
+    raise RuntimeError(f"Reference unavailable after 4 attempts: {url}: {last_error}") from last_error
 
 def install_blender() -> pathlib.Path:
     if BLENDER.exists():
@@ -291,18 +334,23 @@ print("RIG_QA_OK",json.dumps(report))
 
 def run_tripOSR(image: pathlib.Path, out_dir: pathlib.Path) -> tuple[pathlib.Path, pathlib.Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
-    device=os.environ.get("TALA_DEVICE","cpu")
-    cpu_mode=device=="cpu"
-    chunk_size="128" if cpu_mode else "4096"
-    mc_resolution="96" if cpu_mode else "256"
-    texture_resolution="256" if cpu_mode else "1024"
+    device = os.environ.get("TALA_DEVICE", "cuda:0")
+    if not device.startswith("cuda"):
+        raise RuntimeError("Production-quality Tala reconstruction requires a CUDA GPU; CPU fallback is disabled.")
+    profile = {
+        "chunk_size": int(os.environ["TALA_CHUNK_SIZE"]),
+        "mc_resolution": int(os.environ["TALA_MC_RESOLUTION"]),
+        "texture_resolution": int(os.environ["TALA_TEXTURE_RESOLUTION"]),
+    }
+    log("TripoSR quality profile: " + json.dumps(profile))
     cmd = [
         sys.executable, str(TRIPOSR / "run.py"), str(image),
         "--output-dir", str(out_dir), "--device", device,
-        "--chunk-size", chunk_size, "--mc-resolution", mc_resolution,
+        "--chunk-size", str(profile["chunk_size"]), "--mc-resolution", str(profile["mc_resolution"]),
         "--model-save-format", "obj", "--bake-texture",
-        "--texture-resolution", texture_resolution,
+        "--texture-resolution", str(profile["texture_resolution"]),
     ]
+    checkpoint("triposr_started", image=str(image), profile=profile)
     run(cmd, cwd=TRIPOSR)
     # TripoSR enumerates each supplied image directory as 0 for a single-image call.
     candidates = [out_dir / "0", out_dir]
@@ -351,36 +399,50 @@ def main() -> None:
     WORK.mkdir(parents=True,exist_ok=True); OUT.mkdir(parents=True,exist_ok=True)
     inputs=WORK/"private_inputs"; inputs.mkdir(exist_ok=True)
     ref_base = "https://raw.githubusercontent.com/h776117073-eng/AI-Creative-Studio/main/assets/tala_character_references"
-    download_reference(ref_base + "/tala_neutral_geometry_reference.webp", inputs/"tala_neutral_geometry_reference.webp")
-    download_reference(ref_base + "/tala_identity_reference.webp", inputs/"tala_identity_reference.webp")
+    geometry_input = inputs / "tala_geometry_apose_master.webp"
+    identity_input = inputs / "tala_identity_contact_reference.webp"
+    download_reference(ref_base + "/tala_geometry_apose_master.webp", geometry_input)
+    download_reference(ref_base + "/tala_identity_contact_reference.webp", identity_input)
+    from PIL import Image
+    with Image.open(geometry_input) as im:
+        geometry_dimensions = list(im.size)
+    with Image.open(identity_input) as im:
+        identity_dimensions = list(im.size)
+    if geometry_dimensions[0] < 700 or geometry_dimensions[1] < 1000:
+        raise RuntimeError(f"Geometry master is below required resolution: {geometry_dimensions}")
+    geometry_hash = hashlib.sha256(geometry_input.read_bytes()).hexdigest()
+    identity_hash = hashlib.sha256(identity_input.read_bytes()).hexdigest()
+    log("Geometry master: " + json.dumps({"file": geometry_input.name, "dimensions": geometry_dimensions, "sha256": geometry_hash}))
+    log("Identity audit sheet: " + json.dumps({"file": identity_input.name, "dimensions": identity_dimensions, "sha256": identity_hash}))
     import torch
-    if torch.cuda.is_available():
-        DEVICE="cuda:0"
-        log("GPU: "+torch.cuda.get_device_name(0))
-        vram=torch.cuda.get_device_properties(0).total_memory
-        if vram < 5*1024**3:
-            log(f"GPU VRAM is only {vram/1024**3:.1f} GiB; lowering reconstruction settings.")
+    if not torch.cuda.is_available():
+        raise RuntimeError("No CUDA GPU was attached. This high-quality build will not silently downgrade to the low-detail CPU pipeline.")
+    DEVICE = "cuda:0"
+    GPU_NAME = torch.cuda.get_device_name(0)
+    VRAM_BYTES = torch.cuda.get_device_properties(0).total_memory
+    VRAM_GB = VRAM_BYTES / 1024**3
+    log(f"GPU: {GPU_NAME} | VRAM: {VRAM_GB:.2f} GiB | Torch: {torch.__version__} | CUDA: {torch.version.cuda}")
+    if VRAM_GB >= 60:
+        profile = {"chunk": 8192, "mc": 384, "texture": 2048, "conditioning": 512}
+    elif VRAM_GB >= 32:
+        profile = {"chunk": 8192, "mc": 320, "texture": 1536, "conditioning": 512}
+    elif VRAM_GB >= 20:
+        profile = {"chunk": 6144, "mc": 288, "texture": 1536, "conditioning": 512}
+    elif VRAM_GB >= 12:
+        profile = {"chunk": 4096, "mc": 256, "texture": 1024, "conditioning": 512}
     else:
-        DEVICE="cpu"
-        import psutil
-        ram_gb=psutil.virtual_memory().available/1024**3
-        log(f"No CUDA GPU assigned; using CPU fallback. Available RAM: {ram_gb:.1f} GiB.")
-        if ram_gb < 7.0:
-            raise RuntimeError(f"CPU fallback rejected: only {ram_gb:.1f} GiB RAM available; need at least 7 GiB.")
-    os.environ["TALA_DEVICE"]=DEVICE
-    if DEVICE=="cpu":
-        os.environ["OMP_NUM_THREADS"]="2"
-        os.environ["MKL_NUM_THREADS"]="2"
-        os.environ["OPENBLAS_NUM_THREADS"]="2"
-        os.environ["NUMEXPR_NUM_THREADS"]="2"
-        torch.set_num_threads(2)
-        torch.set_num_interop_threads(1)
-        log("CPU memory-safe mode: 256px ViT input, 2 CPU threads, MC=96, texture=256.")
-    log("Selected reconstruction device: "+DEVICE)
+        profile = {"chunk": 2048, "mc": 224, "texture": 768, "conditioning": 512}
+    os.environ["TALA_DEVICE"] = DEVICE
+    os.environ["TALA_CHUNK_SIZE"] = str(profile["chunk"])
+    os.environ["TALA_MC_RESOLUTION"] = str(profile["mc"])
+    os.environ["TALA_TEXTURE_RESOLUTION"] = str(profile["texture"])
+    checkpoint("preflight_passed", gpu=GPU_NAME, vram_gib=round(VRAM_GB, 2), profile=profile,
+               geometry_sha256=geometry_hash, identity_sha256=identity_hash)
+    log("Selected production GPU and quality profile: " + json.dumps(profile))
     blender=install_blender()
     if not TRIPOSR.exists():
         run(["git","clone","--depth","1","https://github.com/VAST-AI-Research/TripoSR.git",str(TRIPOSR)])
-    # CPU memory fallback: run the ViT image condition at 256px rather than 512px.
+    # Keep TripoSR's native 512px conditioning for the full-resolution reference and GPU run.
     run_py = TRIPOSR / "run.py"
     run_src = run_py.read_text(encoding="utf-8")
     cpu_marker = '''    model = TSR.from_pretrained(
@@ -394,8 +456,6 @@ def main() -> None:
         config_name="config.yaml",
         weight_name="model.ckpt",
     )
-    if device == "cpu":
-        model.cfg.cond_image_size = 256
     model.renderer.set_chunk_size(args.chunk_size)'''
     if cpu_marker in run_src:
         run_src = run_src.replace(cpu_marker, cpu_patch, 1)
@@ -459,7 +519,7 @@ def main() -> None:
     log("torchmcubes import verified after build against Colab PyTorch.")
     from PIL import Image
     names=[
-        ("TALA", "Tala — neutral separated-limb geometry pose", inputs/"tala_neutral_geometry_reference.webp"),
+        ("TALA", "Tala — full-resolution front A-pose geometry master", geometry_input),
     ]
     results=[]
     for index,(char_id,label,image) in enumerate(names,1):
@@ -567,7 +627,8 @@ def main() -> None:
         log(f"{char_id} passed structural GLB/rig/weight/deformation checks.")
         del obj,texture
         if torch.cuda.is_available(): torch.cuda.empty_cache()
-    identity_hash=hashlib.sha256((inputs/"tala_identity_reference.webp").read_bytes()).hexdigest()
+    identity_hash = hashlib.sha256(identity_input.read_bytes()).hexdigest()
+    geometry_hash = hashlib.sha256(geometry_input.read_bytes()).hexdigest()
     integration={
       "schema_version":"1.0",
       "coordinate_contract":"Motius SMPL22 canonical bones; source motion keypoints COCO-17",
@@ -598,10 +659,15 @@ def main() -> None:
     }
     (OUT/"reverse_analysis_character_map.json").write_text(json.dumps(integration,ensure_ascii=False,indent=2),encoding="utf-8")
     report={"schema_version":"1.0","created_utc":datetime.now(timezone.utc).isoformat(),
-            "identity_reference":{"file":"tala_identity_reference.webp","sha256":identity_hash,
-             "purpose":"original seated artwork retained as identity reference; neutral pose drives geometry",
+            "geometry_reference":{"file":"tala_geometry_apose_master.webp","sha256":geometry_hash,
+             "dimensions":geometry_dimensions,"purpose":"exclusive geometry input: one full-body front A-pose with visibly separated arms and legs"},
+            "identity_reference":{"file":"tala_identity_contact_reference.webp","sha256":identity_hash,
+             "dimensions":identity_dimensions,"purpose":"multi-view identity audit only; never fed to single-image geometry reconstruction",
+             "identity_features":["large brown eyes","visible freckles","dark-brown messy bun and fringe",
+                                  "white COFFEE IS MY BFF T-shirt","brown joggers","white sneakers","wrist bracelets"],
              "visual_match_status":"PENDING_VISUAL_REVIEW"},
-            "pipeline":"TripoSR image-to-3D -> Blender UV/material conversion -> Motius local SMPL22 template rig",
+            "compute":{"gpu":GPU_NAME,"vram_gib":round(VRAM_GB,2),"quality_profile":profile},
+            "pipeline":"Single-image TripoSR geometry -> Blender material/UV -> Motius SMPL22 capsule-skin rig",
             "input_images_not_included":True,"characters":results,
             "overall_validation":"passed_structural_checks_requires_visual_review",
             "elapsed_seconds":round(time.time()-start,2),
@@ -628,4 +694,19 @@ def main() -> None:
                     "character_count":len(results),"visual_approval":"PENDING_VISUAL_REVIEW","quality_report":str(OUT/"quality_report.json")},ensure_ascii=False))
 
 if __name__=="__main__":
-    main()
+    try:
+        main()
+    except Exception as exc:
+        import traceback
+        WORK.mkdir(parents=True, exist_ok=True)
+        diagnostic = {
+            "status": "failed",
+            "failed_utc": datetime.now(timezone.utc).isoformat(),
+            "error_type": type(exc).__name__,
+            "error": str(exc),
+            "traceback": traceback.format_exc(),
+        }
+        OUT.mkdir(parents=True, exist_ok=True)
+        (OUT / "failure_report.json").write_text(json.dumps(diagnostic, ensure_ascii=False, indent=2), encoding="utf-8")
+        log("FATAL " + json.dumps(diagnostic, ensure_ascii=False))
+        raise
