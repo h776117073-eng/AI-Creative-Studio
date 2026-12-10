@@ -191,7 +191,7 @@ def main() -> int:
                         last_allocation_error = ""
                         log.append("GPU " + gpu_choice + " task completed with exit code 0.")
                         break
-                    transient_allocation = any(marker.lower() in combined_out.lower() for marker in ("Service Unavailable", "Connection was lost", "Allocation refused", "no capacity", "quota exceeded", "failed to allocate"))
+                    transient_allocation = any(marker.lower() in combined_out.lower() for marker in ("Service Unavailable", "Connection was lost", "Allocation refused", "no capacity", "quota exceeded", "failed to allocate", "Backend rejected accelerator", "not have quota or entitlement", "accelerator is not available"))
                     if not transient_allocation or elapsed_attempt >= 300:
                         last_allocation_error = ""
                         break
