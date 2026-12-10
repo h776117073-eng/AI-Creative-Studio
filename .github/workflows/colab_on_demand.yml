@@ -22,7 +22,7 @@ on:
         description: "Maximum execution time"
         required: false
         type: number
-        default: 900
+        default: 7200
 
   workflow_dispatch:
     inputs:
@@ -47,13 +47,13 @@ on:
         description: "Optional Colab accelerator (may consume paid compute units)"
         required: true
         type: choice
-        options: ["none", "T4", "L4", "A100", "H100"]
+        options: ["T4", "L4", "A100", "H100"]
         default: "H100"
       timeout_seconds:
         description: "Maximum execution time"
         required: true
         type: number
-        default: 900
+        default: 7200
 
   push:
     branches: [main]
