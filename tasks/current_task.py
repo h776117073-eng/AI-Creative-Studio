@@ -46,7 +46,7 @@ task = root / "tasks" / "build_tala_character.py"
 if not task.is_file():
     raise FileNotFoundError(task)
 
-print("[tala-launcher] Verified available accelerator: T4 (H100, A100 and L4 rejected by account entitlement).", flush=True)
+print("[tala-launcher] Verified available accelerator: T4. The exact wrapped payload is precompiled before remote execution.", flush=True)
 print("[tala-launcher] UTC:", datetime.now(timezone.utc).isoformat(), flush=True)
 print("[tala-launcher] Python:", sys.version, flush=True)
 print("[tala-launcher] Repository HEAD:", subprocess.run(
