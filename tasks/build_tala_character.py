@@ -472,6 +472,48 @@ def main() -> None:
         attach_texture_and_export_obj(obj,texture,source_glb,source_blend,blender)
         rigged_fbx=base/(char_id+"_SMPL22_rigged.fbx")
         motius=rig_with_motius(source_glb,rigged_fbx,blender)
+        # Reject poses that Motius itself diagnoses as too narrow or excessively deep.
+        # A rig can pass weight/deformation tests while still having arms fused to the torso.
+        def find_fit_diagnostics(value):
+            if isinstance(value, dict):
+                candidate = value.get("fit_diagnostics")
+                if isinstance(candidate, dict):
+                    return candidate
+                for child in value.values():
+                    found = find_fit_diagnostics(child)
+                    if found:
+                        return found
+            elif isinstance(value, (list, tuple)):
+                for child in value:
+                    found = find_fit_diagnostics(child)
+                    if found:
+                        return found
+            return {}
+        fit = find_fit_diagnostics(motius.get("metadata", {}))
+        if not fit:
+            manifest = rigged_fbx.with_suffix(rigged_fbx.suffix + ".json")
+            if manifest.is_file():
+                fit = find_fit_diagnostics(json.loads(manifest.read_text(encoding="utf-8")))
+        if fit:
+            width_ratio = float(fit.get("pose_width_ratio", 0.0))
+            depth_ratio = float(fit.get("depth_height_ratio", 99.0))
+            pose_gate = {
+                "pose_width_ratio": width_ratio,
+                "depth_height_ratio": depth_ratio,
+                "minimum_pose_width_ratio": 0.34,
+                "maximum_depth_height_ratio": 0.75,
+                "passed": width_ratio >= 0.34 and depth_ratio <= 0.75,
+            }
+            log("TALA separated-limb pose gate: " + json.dumps(pose_gate))
+            if not pose_gate["passed"]:
+                raise RuntimeError(
+                    "TALA rejected: pose geometry is too narrow or too deep; "
+                    "the arms may be fused with the torso or non-character geometry may be present. "
+                    + json.dumps(pose_gate)
+                )
+        else:
+            raise RuntimeError("TALA rejected: rigging package did not provide fit diagnostics for separated-limb QA.")
+
         import trimesh  # Installed by rig_with_motius before this QA stage.
         rigged_glb=base/(char_id+"_SMPL22_rigged.glb")
         blend=base/(char_id+"_SMPL22_rigged.blend")
