@@ -17,7 +17,7 @@ on:
         description: "Optional remote Colab accelerator"
         required: false
         type: string
-        default: "H100"
+        default: "T4"
       timeout_seconds:
         description: "Maximum execution time"
         required: false
@@ -48,7 +48,7 @@ on:
         required: true
         type: choice
         options: ["T4", "L4", "A100", "H100"]
-        default: "H100"
+        default: "T4"
       timeout_seconds:
         description: "Maximum execution time"
         required: true
@@ -161,15 +161,20 @@ jobs:
                   raise SystemExit(f"Missing resumable-render safeguard: {marker}")
           for source in ("tasks/current_task.py", "tasks/build_tala_character.py", "scripts/colab_bridge.py"):
               compile(Path(source).read_text(encoding="utf-8"), source, "exec")
-          print("PASS: task launcher, Colab bridge, Tala pipeline, and embedded Blender script compile.")
+          import runpy
+          bridge = runpy.run_path("scripts/colab_bridge.py")
+          raw_task = Path("tasks/current_task.py").read_text(encoding="utf-8")
+          wrapped_task = bridge["wrap_with_heartbeat_and_env"](raw_task, {})
+          compile(wrapped_task, "wrapped_remote_current_task.py", "exec")
+          print("PASS: source scripts, embedded Blender code, and exact wrapped Colab payload compile.")
           PY
 
       - name: Execute task on a remote Colab runtime
         env:
           TASK_CODE: ${{ inputs.task_code }}
           SCRIPT_PATH: ${{ inputs.script_path }}
-          COLAB_GPU: ${{ inputs.accelerator || 'H100' }}
-          COLAB_GPU_FALLBACKS: H100,A100,L4,T4
+          COLAB_GPU: ${{ inputs.accelerator || 'T4' }}
+          COLAB_GPU_FALLBACKS: T4
           COLAB_TIMEOUT_SECONDS: ${{ inputs.timeout_seconds || 7200 }}
           GH_TOKEN: ${{ github.token }}
           CHAR_01_IMAGE_B64: ${{ secrets.CHAR_01_IMAGE_B64 }}
