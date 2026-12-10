@@ -17,7 +17,7 @@ on:
         description: "Optional remote Colab accelerator"
         required: false
         type: string
-        default: "none"
+        default: "H100"
       timeout_seconds:
         description: "Maximum execution time"
         required: false
@@ -48,7 +48,7 @@ on:
         required: true
         type: choice
         options: ["none", "T4", "L4", "A100", "H100"]
-        default: "none"
+        default: "H100"
       timeout_seconds:
         description: "Maximum execution time"
         required: true
@@ -159,14 +159,17 @@ jobs:
           for marker in required:
               if marker not in blender_source:
                   raise SystemExit(f"Missing resumable-render safeguard: {marker}")
-          print("PASS: production Python and embedded Blender code compile; resume/checkpoint guards exist.")
+          for source in ("tasks/current_task.py", "tasks/build_tala_character.py", "scripts/colab_bridge.py"):
+              compile(Path(source).read_text(encoding="utf-8"), source, "exec")
+          print("PASS: task launcher, Colab bridge, Tala pipeline, and embedded Blender script compile.")
           PY
 
       - name: Execute task on a remote Colab runtime
         env:
           TASK_CODE: ${{ inputs.task_code }}
           SCRIPT_PATH: ${{ inputs.script_path }}
-          COLAB_GPU: ${{ inputs.accelerator || 'T4' }}
+          COLAB_GPU: ${{ inputs.accelerator || 'H100' }}
+          COLAB_GPU_FALLBACKS: H100,A100,L4,T4
           COLAB_TIMEOUT_SECONDS: ${{ inputs.timeout_seconds || 7200 }}
           GH_TOKEN: ${{ github.token }}
           CHAR_01_IMAGE_B64: ${{ secrets.CHAR_01_IMAGE_B64 }}
