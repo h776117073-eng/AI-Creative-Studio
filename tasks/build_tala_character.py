@@ -45,24 +45,47 @@ def checkpoint(stage: str, **details) -> None:
     log("CHECKPOINT " + json.dumps(payload, ensure_ascii=False))
 
 def run(command: list[str], *, cwd: pathlib.Path | None = None, env=None) -> None:
-    log("$ " + " ".join(map(str, command)))
-    proc = subprocess.Popen(
-        command, cwd=str(cwd) if cwd else None, env=env,
-        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1
+    # Retry only clearly transient transport failures. Never retry CUDA OOM,
+    # invalid model output, rigging/QA failures, or other deterministic errors.
+    transient_markers = (
+        "temporary failure in name resolution", "name or service not known",
+        "connection reset", "connection aborted", "remote end closed connection",
+        "read timed out", "connect timeout", "maxretryerror",
+        "failed to establish a new connection", "service unavailable",
+        "502 bad gateway", "503 service unavailable", "429 too many requests",
+        "unexpected eof", "ssl eof",
     )
-    captured = []
-    assert proc.stdout is not None
-    for line in proc.stdout:
-        print(line, end="", flush=True)
-        captured.append(line)
-        WORK.mkdir(parents=True, exist_ok=True)
-        with LOG_FILE.open("a", encoding="utf-8") as stream:
-            stream.write(line)
-    code = proc.wait()
-    if code != 0:
-        tail = "".join(captured)[-16000:]
+    max_attempts = 3
+    for attempt in range(1, max_attempts + 1):
+        log("$ " + " ".join(map(str, command)) + f" (attempt {attempt}/{max_attempts})")
+        proc = subprocess.Popen(
+            command, cwd=str(cwd) if cwd else None, env=env,
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1
+        )
+        captured = []
+        assert proc.stdout is not None
+        for line in proc.stdout:
+            print(line, end="", flush=True)
+            captured.append(line)
+            WORK.mkdir(parents=True, exist_ok=True)
+            with LOG_FILE.open("a", encoding="utf-8") as stream:
+                stream.write(line)
+        code = proc.wait()
+        if code == 0:
+            return
+        output = "".join(captured)
+        tail = output[-16000:]
+        transient = any(marker in output.lower() for marker in transient_markers)
+        if transient and attempt < max_attempts:
+            if len(command) >= 3 and command[0] == "git" and command[1] == "clone":
+                shutil.rmtree(pathlib.Path(command[-1]), ignore_errors=True)
+            delay = 20 * attempt
+            log(f"Transient network failure detected; retrying command in {delay}s.")
+            time.sleep(delay)
+            continue
         raise RuntimeError(
             f"Command failed with exit code {code}: {' '.join(map(str, command))}\\n"
+            f"Transient network failure: {transient}\\n"
             f"Captured output tail (last 16000 chars):\\n{tail}"
         )
 
@@ -110,12 +133,29 @@ def install_blender() -> pathlib.Path:
     archive = WORK / "blender-4.2.0-linux-x64.tar.xz"
     url = "https://download.blender.org/release/Blender4.2/blender-4.2.0-linux-x64.tar.xz"
     log("Downloading official Blender 4.2.0 runtime.")
-    with requests.get(url, stream=True, timeout=(30, 180)) as response:
-        response.raise_for_status()
-        with archive.open("wb") as f:
-            for chunk in response.iter_content(1024 * 1024):
-                if chunk:
-                    f.write(chunk)
+    temp_archive = archive.with_suffix(archive.suffix + ".part")
+    last_error = None
+    for attempt in range(1, 5):
+        try:
+            with requests.get(url, stream=True, timeout=(30, 180)) as response:
+                response.raise_for_status()
+                with temp_archive.open("wb") as f:
+                    for chunk in response.iter_content(1024 * 1024):
+                        if chunk:
+                            f.write(chunk)
+            if temp_archive.stat().st_size < 100 * 1024 * 1024:
+                raise RuntimeError(f"Blender archive is unexpectedly small: {temp_archive.stat().st_size} bytes")
+            temp_archive.replace(archive)
+            log(f"Verified Blender archive ({archive.stat().st_size} bytes).")
+            break
+        except Exception as exc:
+            last_error = exc
+            temp_archive.unlink(missing_ok=True)
+            log(f"Blender download attempt {attempt}/4 failed: {type(exc).__name__}: {exc}")
+            if attempt < 4:
+                time.sleep(min(15 * (2 ** (attempt - 1)), 60))
+    else:
+        raise RuntimeError(f"Blender download failed after 4 attempts: {last_error}") from last_error
     run(["tar", "-xf", str(archive), "-C", str(WORK)])
     if not BLENDER.exists():
         candidates = list(WORK.glob("blender-4.2*-linux-x64/blender"))
@@ -516,10 +556,11 @@ def main() -> None:
     run([sys.executable,"-m","pip","install","-q","cmake>=3.24","ninja","scikit-build-core>=1.0","pybind11>=2.10"])
     run([sys.executable,"-m","pip","install","-q","--no-build-isolation","git+https://github.com/tatsy/torchmcubes.git"])
     import torchmcubes
+    checkpoint("dependencies_ready", python=sys.version, torch=str(__import__("torch").__version__), torchmcubes="import_ok")
     log("torchmcubes import verified after build against Colab PyTorch.")
     from PIL import Image
     names=[
-        ("TALA", "Tala — full-resolution front A-pose geometry master", geometry_input),
+        ("TALA", "Tala — verified repository front A-pose geometry source", geometry_input),
     ]
     results=[]
     for index,(char_id,label,image) in enumerate(names,1):
@@ -527,11 +568,13 @@ def main() -> None:
         base=OUT/char_id; base.mkdir(parents=True,exist_ok=True)
         trip_dir=WORK/"triposr"/char_id
         obj,texture=run_tripOSR(image,trip_dir)
+        checkpoint("triposr_complete", character_id=char_id, mesh_bytes=obj.stat().st_size, texture_bytes=texture.stat().st_size)
         source_glb=base/(char_id+"_textured_unrigged.glb")
         source_blend=base/(char_id+"_textured_unrigged.blend")
         attach_texture_and_export_obj(obj,texture,source_glb,source_blend,blender)
         rigged_fbx=base/(char_id+"_SMPL22_rigged.fbx")
         motius=rig_with_motius(source_glb,rigged_fbx,blender)
+        checkpoint("rigging_complete", character_id=char_id, fbx_bytes=rigged_fbx.stat().st_size, joints=len(motius.get("joint_names", [])))
         # Reject poses that Motius itself diagnoses as too narrow or excessively deep.
         # A rig can pass weight/deformation tests while still having arms fused to the torso.
         def find_fit_diagnostics(value):
@@ -580,6 +623,7 @@ def main() -> None:
         preview=base/(char_id+"_preview.png")
         qa_file=base/(char_id+"_qa.json")
         qa=postprocess_fbx(rigged_fbx,texture,rigged_glb,blend,preview,qa_file,blender)
+        checkpoint("rig_qa_complete", character_id=char_id, weighted_vertex_ratio=qa.get("weighted_vertex_ratio"), deformation=qa.get("deformation_smoke_test"))
         # Strict structural QA: reject empty, fragmented, or degenerate geometry.
         loaded=trimesh.load(rigged_glb, force="scene")
         geometry=[g for g in loaded.geometry.values() if isinstance(g,trimesh.Trimesh)]
@@ -620,7 +664,7 @@ def main() -> None:
                 f"{char_id} GLB validation failed: magic={raw[:4]!r}, "
                 f"version={glb_version}, declared_length={declared_length}, actual_length={len(raw)}."
             )
-        results.append({"character_id":char_id,"label":label,"source":"single uploaded front-view image",
+        results.append({"character_id":char_id,"label":label,"source":"single verified repository front-view image",
                         "rig_method":"Motius local template + capsule skin weights",
                         "tripo_source_mesh_vertices":None,"motius":motius,"qa":qa,
                         "files":[str(p.relative_to(OUT)) for p in [rigged_fbx,rigged_glb,blend,preview,qa_file]]})
