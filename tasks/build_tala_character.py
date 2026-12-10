@@ -301,12 +301,12 @@ for obj in meshes:
 center=sum(all_pts,Vector())/len(all_pts)
 cam_data=bpy.data.cameras.new("PreviewCamera"); cam=bpy.data.objects.new("PreviewCamera",cam_data); scene.collection.objects.link(cam)
 cam.location=center+Vector((0,-5.5,0.1)); direction=center-cam.location
-cam.rotation_euler=direction.to_track_quat("-Z","Z").to_euler(); cam_data.type="ORTHO"
+cam.rotation_euler=direction.to_track_quat("-Z","Y").to_euler(); cam_data.type="ORTHO"
 cam_data.ortho_scale=max((max(p.z for p in all_pts)-min(p.z for p in all_pts))*1.18,1.0); scene.camera=cam
 for loc,power,size in [((3,-4,4),800,4),((-3,-2,2),500,3),((0,3,3),900,3)]:
     ld=bpy.data.lights.new("StudioLight","AREA"); lo=bpy.data.objects.new("StudioLight",ld); scene.collection.objects.link(lo)
     lo.location=Vector(loc)+center; ld.energy=power; ld.shape="DISK"; ld.size=size
-    lo.rotation_euler=(center-lo.location).to_track_quat("-Z","Z").to_euler()
+    lo.rotation_euler=(center-lo.location).to_track_quat("-Z","Y").to_euler()
 scene.world.color=(0.15,0.15,0.15)
 bpy.ops.wm.save_as_mainfile(filepath=blend)
 bpy.ops.export_scene.gltf(filepath=glb,export_format="GLB",export_skins=True,
@@ -315,7 +315,7 @@ bpy.ops.export_scene.gltf(filepath=glb,export_format="GLB",export_skins=True,
 preview_path=Path(preview)
 for view_name, offset in [("front",Vector((0,-5.5,0.1))),("side",Vector((5.5,0,0.1))),("back",Vector((0,5.5,0.1)))]:
     cam.location=center+offset
-    cam.rotation_euler=(center-cam.location).to_track_quat("-Z","Z").to_euler()
+    cam.rotation_euler=(center-cam.location).to_track_quat("-Z","Y").to_euler()
     scene.render.filepath=str(preview_path if view_name=="front" else preview_path.with_name(preview_path.stem+"_"+view_name+preview_path.suffix))
     bpy.ops.render.render(write_still=True)
 report={"mesh_count":len(meshes),"armature_count":len(rigs),"bone_count":len(bones),
