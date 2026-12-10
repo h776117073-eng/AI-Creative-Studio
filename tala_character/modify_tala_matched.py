@@ -428,7 +428,7 @@ def modify_clothing(clean_objs, mats, col):
     # White cropped/tucked short-sleeve T-shirt
     shirt_rings = [
         ((0.0, -0.003, 0.935), 0.120, 0.098, None, 32),  # Tucked hem at waist
-        ((0.0, 0.002, 1.030), 0.136, 0.106, None, 32),   # Mid torso
+        ((0.0, 0.002, 1.030), 0.136, 0.106, None, 32),  # Mid torso
         ((0.0, 0.006, 1.150), 0.154, 0.110, None, 32),   # Chest
         ((0.0, 0.006, 1.248), 0.164, 0.100, None, 32),   # Shoulder line
         ((0.0, 0.004, 1.288), 0.092, 0.078, None, 32),   # Round crew neckline
@@ -539,8 +539,8 @@ def modify_clothing(clean_objs, mats, col):
 
 
 # ===============================================================================
-# 5. STEP 4: MODIFY SHOES, ADD BEADED BRACELET & REFINE HANDS/NAILS
-# ==============================================================================
+# 5. STEP 4: MODIFY SHOES, AFD BEADED BRACELET & REFINE HANDS/NAILS
+# ===============================================================================
 def modify_shoes_and_accessories(clean_objs, mats, col):
     _remove_objects_by_prefix(clean_objs, ("Tala_Sock_", "Tala_Shoe_", "Tala_Bracelet_"))
 
