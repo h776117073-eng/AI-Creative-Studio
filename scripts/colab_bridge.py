@@ -142,66 +142,79 @@ def main() -> int:
         timeout = int(os.environ.get("COLAB_TIMEOUT_SECONDS", "900"))
         if timeout < 30:
             timeout = 30
-        gpu = os.environ.get("COLAB_GPU", "none").strip().lower()
+        gpu = os.environ.get("COLAB_GPU", "H100").strip().upper()
+        allowed = {"T4", "L4", "A100", "H100"}
+        if gpu not in allowed:
+            raise ValueError("This production pipeline requires a GPU accelerator: T4, L4, A100, or H100.")
+        fallback_order = [x.strip().upper() for x in os.environ.get("COLAB_GPU_FALLBACKS", "H100,A100,L4,T4").split(",") if x.strip()]
+        gpu_candidates = []
+        for candidate in [gpu] + fallback_order:
+            if candidate in allowed and candidate not in gpu_candidates:
+                gpu_candidates.append(candidate)
 
-        command = [cli, "--auth=adc", "run"]
-        if gpu and gpu != "none":
-            allowed = {"t4": "T4", "l4": "L4", "a100": "A100", "h100": "H100"}
-            if gpu not in allowed:
-                raise ValueError("COLAB_GPU must be one of none, T4, L4, A100, or H100.")
-            command.extend(["--gpu", allowed[gpu]])
-        command.append(str(temp_script))
 
         log.extend([
             f"Task: {task_label}",
-            f"Accelerator: {gpu if gpu else 'none'}",
+            "Requested accelerator: " + gpu,
+            "GPU fallback order: " + ",".join(gpu_candidates),
             "Execution backend: official googlecolab/google-colab-cli (headless remote runtime)",
             f"Timeout seconds: {timeout}",
             "Starting remote Colab task; credentials are not written to the task output.",
-            "Command: colab --auth=adc run [GPU options] <task.py>",
+            "Only GPU allocation/capacity failures may advance to the next accelerator tier.",
         ])
         print("\n".join(log), flush=True)
 
         try:
-            # Free any lingering Colab sessions before allocating a new GPU runtime
-            for pre_cmd in ([cli, "--auth=adc", "list"], [cli, "--auth=adc", "stop"]):
+            # The official CLI command is "ls", not "list". This production run owns
+            # the remote runtime and may stop stale sessions before acquiring a GPU.
+            for pre_cmd in ([cli, "--auth=adc", "ls"], [cli, "--auth=adc", "stop"]):
                 try:
-                    pre = subprocess.run(pre_cmd, cwd=str(ROOT), text=True, capture_output=True, timeout=30, check=False, env=os.environ.copy())
-                    print(f"[colab_bridge] {' '.join(pre_cmd[1:])} -> rc={pre.returncode}: {(pre.stdout or '').strip()} {(pre.stderr or '').strip()}", flush=True)
+                    pre = subprocess.run(pre_cmd, cwd=str(ROOT), text=True, capture_output=True, timeout=45, check=False, env=os.environ.copy())
+                    print("[colab_bridge] " + " ".join(pre_cmd[1:]) + " -> rc=" + str(pre.returncode) + ": " + (pre.stdout or "").strip() + " " + (pre.stderr or "").strip(), flush=True)
                 except Exception as pre_exc:
-                    print(f"[colab_bridge] pre-cmd warning: {pre_exc}", flush=True)
+                    print("[colab_bridge] pre-cmd warning: " + str(pre_exc), flush=True)
 
-            max_assign_retries = 6
-            retry_wait_sec = 45
             proc = None
-            for attempt in range(1, max_assign_retries + 1):
-                t_attempt = time.monotonic()
-                proc = subprocess.run(
-                    command,
-                    cwd=str(ROOT),
-                    text=True,
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.PIPE,
-                    timeout=timeout,
-                    check=False,
-                    env=os.environ.copy(),
-                )
-                combined_out = (proc.stdout or "") + "\n" + (proc.stderr or "")
-                elapsed_attempt = time.monotonic() - t_attempt
-                if (
-                    proc.returncode != 0
-                    and elapsed_attempt < 180
-                    and ("Service Unavailable" in combined_out or "Connection was lost" in combined_out or "Allocation refused" in combined_out)
-                    and attempt < max_assign_retries
-                ):
-                    msg = f"[colab_bridge] Transient Colab GPU allocation/WS drop (attempt {attempt}/{max_assign_retries}, {elapsed_attempt:.1f}s). Retrying in {retry_wait_sec}s..."
+            last_allocation_error = ""
+            max_attempts_per_gpu = 2
+            retry_wait_sec = 45
+            selected_gpu = None
+            for gpu_index, gpu_choice in enumerate(gpu_candidates):
+                for local_attempt in range(1, max_attempts_per_gpu + 1):
+                    command = [cli, "--auth=adc", "run", "--gpu", gpu_choice, str(temp_script)]
+                    t_attempt = time.monotonic()
+                    proc = subprocess.run(command, cwd=str(ROOT), text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout, check=False, env=os.environ.copy())
+                    combined_out = (proc.stdout or "") + "\\n" + (proc.stderr or "")
+                    elapsed_attempt = time.monotonic() - t_attempt
+                    if proc.returncode == 0:
+                        selected_gpu = gpu_choice
+                        last_allocation_error = ""
+                        log.append("GPU " + gpu_choice + " task completed with exit code 0.")
+                        break
+                    transient_allocation = any(marker.lower() in combined_out.lower() for marker in ("Service Unavailable", "Connection was lost", "Allocation refused", "no capacity", "quota exceeded", "failed to allocate"))
+                    if not transient_allocation or elapsed_attempt >= 300:
+                        last_allocation_error = ""
+                        break
+                    last_allocation_error = combined_out[-12000:]
+                    if local_attempt < max_attempts_per_gpu:
+                        msg = "[colab_bridge] transient allocation/transport failure on " + gpu_choice + "; retrying in " + str(retry_wait_sec) + " seconds."
+                    elif gpu_index < len(gpu_candidates) - 1:
+                        msg = "[colab_bridge] " + gpu_choice + " unavailable; falling back to " + gpu_candidates[gpu_index + 1] + "."
+                    else:
+                        msg = "[colab_bridge] all configured GPU tiers exhausted."
                     print(msg, flush=True)
                     log.append(msg)
-                    if "Allocation refused" in combined_out:
-                        subprocess.run([cli, "--auth=adc", "stop"], cwd=str(ROOT), text=True, capture_output=True, timeout=30, check=False, env=os.environ.copy())
+                    try:
+                        subprocess.run([cli, "--auth=adc", "stop"], cwd=str(ROOT), text=True, capture_output=True, timeout=45, check=False, env=os.environ.copy())
+                    except Exception as stop_exc:
+                        log.append("Runtime stop warning: " + str(stop_exc))
                     time.sleep(retry_wait_sec)
-                    continue
-                break
+                if selected_gpu:
+                    break
+                if not last_allocation_error:
+                    break
+                if gpu_index < len(gpu_candidates) - 1:
+                    log.append("Advancing after allocation-only failure to " + gpu_candidates[gpu_index + 1])
             stdout = proc.stdout or ""
             stderr = proc.stderr or ""
             for secret_value in redaction_values:
@@ -215,6 +228,7 @@ def main() -> int:
                 print("===== Colab stderr =====", file=sys.stderr, flush=True)
                 print(stderr, end="" if stderr.endswith("\n") else "\n", file=sys.stderr, flush=True)
                 log.extend(["===== Colab stderr =====", stderr.rstrip()])
+            log.append("Selected accelerator: " + str(selected_gpu or gpu))
             log.append(f"Exit code: {proc.returncode}")
             if proc.returncode != 0:
                 log.append("RESULT: FAILED — Colab CLI returned a non-zero exit code.")
