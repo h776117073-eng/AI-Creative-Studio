@@ -1,0 +1,92 @@
+name: Tala 3D Character Matched Upgrade (Live Preview + 7M)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-tala-matched:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install system deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libglu1 libxkbcommon0 libsm6 python3-pip
+          pip3 install -q pillow
+
+      - name: Install Blender 4.2.3 LTS
+        run: |
+          for i in 1 2 3; do
+            curl -fL --retry 5 --retry-delay 5 https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz -o /tmp/blender.tar.xz && break
+            sleep 5
+          done
+          tar -xf /tmp/blender.tar.xz -C /tmp
+          sudo ln -sf /tmp/blender-4.2.3-linux-x64/blender /usr/local/bin/blender
+          blender --version
+
+      - name: Run Live Iterative Tala Modification & 7M Build
+        run: |
+          mkdir -p /tmp/tala_matched_out
+          TALA_OUT_DIR=/tmp/tala_matched_out blender --background --python-exit-code 1 --python tala_character/modify_tala_matched.py
+
+      - name: Validate Conformance & Build Pose Grid
+        run: |
+          python3 - << 'EOF'
+          import json, os
+          from PIL import Image, ImageDraw
+
+          out_dir = "/tmp/tala_matched_out"
+          with open(os.path.join(out_dir, "conformance_report_matched.json")) as f:
+              rep = json.load(f)
+          print("SCULPT_POLYS:", rep["sculpt_polygons"])
+          assert rep["sculpt_polygons"] >= 7_000_000, f"Polys < 7M: {rep['sculpt_polygons']}"
+          assert rep["metrics"]["height_diff_pct"] <= 1.0, f"Height diff > 1%: {rep['metrics']}"
+          assert rep["metrics"]["shoulder_diff_pct"] <= 1.0, f"Shoulder diff > 1%: {rep['metrics']}"
+          assert rep["metrics"]["reference_image_projected_on_mesh"] is False
+          assert rep["weight_audit"]["unweighted_vertices"] == 0
+          assert rep["weight_audit"]["max_bone_influences"] <= 4
+          assert len(rep["pose_tests_passed"]) == 14
+
+          pose_dir = os.path.join(out_dir, "poses")
+          names = rep["pose_tests_passed"]
+          cols, rows = 4, 4
+          cw, ch = 360, 480
+          grid = Image.new("RGB", (cols * cw, rows * ch), (240, 240, 245))
+          draw = ImageDraw.Draw(grid)
+          for idx, pname in enumerate(names):
+              r, c = divmod(idx, cols)
+              im = Image.open(os.path.join(pose_dir, f"pose_{pname}.png")).resize((cw, ch), Image.Resampling.LANCZOS)
+              grid.paste(im, (c * cw, r * ch))
+              draw.text((c * cw + 12, r * ch + 12), pname, fill=(25, 25, 30))
+          grid.save(os.path.join(out_dir, "pose_test_grid.png"))
+          print("CONFORMANCE_7M_MATCHED_VERIFIED_OK")
+          EOF
+
+      - name: Publish Matched 7M Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: tala-character-matched-7m-v1
+          name: Tala 3D Character Matched to Reference (7M Polygons)
+          files: |
+            /tmp/tala_matched_out/tala_modified_matched_7m.blend
+            /tmp/tala_matched_out/tala_sculpt_7m.blend
+            /tmp/tala_matched_out/tala_rigged_7m.blend
+            /tmp/tala_matched_out/preview_front.png
+            /tmp/tala_matched_out/preview_side.png
+            /tmp/tala_matched_out/preview_back.png
+            /tmp/tala_matched_out/preview_front_wire.png
+            /tmp/tala_matched_out/pose_test_grid.png
+            /tmp/tala_matched_out/side_by_side_comparison.png
+            /tmp/tala_matched_out/live_step1_hair.png
+            /tmp/tala_matched_out/live_step2_face.png
+            /tmp/tala_matched_out/live_step3_clothing.png
+            /tmp/tala_matched_out/live_step4_shoes_hands.png
+            /tmp/tala_matched_out/conformance_report_matched.md
+            /tmp/tala_matched_out/conformance_report_matched.json
+            tala_character/modify_tala_matched.py
