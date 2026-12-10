@@ -46,7 +46,7 @@ JOINTS = {
     "Foot_Mid_L": (0.100, -0.065, 0.025),
     "Toe_L": (0.100, -0.145, 0.015),
     "Clavicle_L": (0.025, 0.005, 1.255),
-    "Shoulder_L": (0.155, 0.005, 1.245),
+    "Shoulder_L": (0.139, 0.005, 1.245),
 }
 
 # Arm direction in A-pose (angled 38 deg downward from horizontal? No, 38 deg from vertical!)
