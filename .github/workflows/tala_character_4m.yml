@@ -1,0 +1,98 @@
+name: Tala 3D Character 4M Sculpt & Rig
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-tala-character:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -qq -y libxrender1 libxi6 libgl1 libxkbcommon0 xz-utils python3-pil
+
+      - name: Install Blender 4.2.3 LTS
+        run: |
+          curl -sSL --retry 5 --retry-delay 5 https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz -o blender.tar.xz
+          tar -xf blender.tar.xz
+          mv blender-4.2.3-linux-x64 /tmp/blender
+          rm blender.tar.xz
+
+      - name: Build 4M Sculpt, Clean Retopo, Rig & Pose QA
+        run: |
+          for attempt in 1 2 3; do
+            /tmp/blender/blender -b --python tala_character/build_tala_character.py -- --out ./tala_char_out && break
+            echo "Attempt $attempt failed (exit $?), retrying..."
+            sleep 3
+          done
+          test -s ./tala_char_out/conformance_report.json
+          test -s ./tala_char_out/tala_sculpt_4m.blend
+          test -s ./tala_char_out/tala_rigged.blend
+
+      - name: Validate Conformance Metrics & Build Pose Grid
+        run: |
+          python3 - << 'EOF'
+          import json
+          from pathlib import Path
+          from PIL import Image, ImageDraw
+
+          out = Path("tala_char_out")
+          rep = json.loads((out / "conformance_report.json").read_text(encoding="utf-8"))
+          print(json.dumps(rep, indent=2, ensure_ascii=False))
+
+          assert rep["sculpt_polygons"] >= 4_000_000, f"Sculpt polys {rep['sculpt_polygons']} < 4,000,000"
+          assert rep["metrics"]["height_diff_pct"] <= 1.0, f"Height diff {rep['metrics']['height_diff_pct']} > 1.0%"
+          assert rep["metrics"]["shoulder_diff_pct"] <= 1.0, f"Shoulder diff {rep['metrics']['shoulder_diff_pct']} > 1.0%"
+          assert rep["weight_audit"]["unweighted_vertices"] == 0, "Found unweighted vertices"
+          assert rep["weight_audit"]["max_bone_influences"] <= 4, "Exceeded 4 bone influences"
+          assert len(rep["pose_tests_passed"]) == 14, "Missing pose tests"
+
+          # Build 14-pose contact sheet (5 cols x 3 rows)
+          poses = sorted((out / "poses").glob("pose_*.png"))
+          assert len(poses) == 14, f"Expected 14 pose renders, got {len(poses)}"
+          cw, ch = 360, 480
+          grid = Image.new("RGB", (cw * 5, ch * 3), (32, 34, 38))
+          draw = ImageDraw.Draw(grid)
+          for idx, ppath in enumerate(poses):
+              r, c = divmod(idx, 5)
+              im = Image.open(ppath).convert("RGB").resize((cw, ch), Image.Resampling.LANCZOS)
+              grid.paste(im, (c * cw, r * ch))
+              label = ppath.stem.replace("pose_", "")
+              draw.rectangle([c * cw + 6, r * ch + 6, c * cw + 170, r * ch + 28], fill=(15, 15, 18))
+              draw.text((c * cw + 12, r * ch + 10), label, fill=(245, 220, 170))
+          grid.save(out / "pose_test_grid.png")
+          print("ALL_CONFORMANCE_CHECKS_PASSED")
+          EOF
+
+      - name: Upload character artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tala-character-4m-output
+          path: tala_char_out/
+
+      - name: Publish Character Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create tala-character-4m-v1 --title "Tala 3D Character (4M Sculpt + Rigged + Pose QA)" --notes "100% procedural Blender 4.2.3 build: 4M+ sculpt, clean quad retopo, full armature, 14 pose tests, and conformance report" || true
+          gh release upload tala-character-4m-v1 \
+            tala_char_out/conformance_report.md \
+            tala_char_out/conformance_report.json \
+            tala_char_out/tala_sculpt_4m.blend \
+            tala_char_out/tala_rigged.blend \
+            tala_character/build_tala_character.py \
+            tala_char_out/preview_front.png \
+            tala_char_out/preview_side.png \
+            tala_char_out/preview_back.png \
+            tala_char_out/preview_front_wire.png \
+            tala_char_out/preview_side_wire.png \
+            tala_char_out/preview_back_wire.png \
+            tala_char_out/pose_test_grid.png \
+            --clobber
