@@ -62,27 +62,38 @@ def notebook_to_python(nb_path: pathlib.Path) -> str:
 
 
 def wrap_with_heartbeat_and_env(inner_code: str, forwarded_env: dict[str, str]) -> str:
+    # Future imports must be at module scope. Move them ahead of the wrapper body
+    # rather than indenting them inside the generated try block.
+    future_imports = []
+    body_lines = []
+    for line in inner_code.splitlines():
+        if line.lstrip().startswith("from __future__ import "):
+            future_imports.append(line.strip())
+        else:
+            body_lines.append(line)
+    future_prefix = "\\n".join(dict.fromkeys(future_imports))
+    if future_prefix:
+        future_prefix += "\\n"
     # Secrets are injected into the ephemeral Colab script, never printed to logs.
     env_setup = "".join(
-        f"os.environ[{key!r}] = {value!r}\n"
+        f"os.environ[{key!r}] = {value!r}\\n"
         for key, value in forwarded_env.items()
         if value
     )
     return (
-        "import os, sys, threading\n"
+        future_prefix
+        + "import os, sys, threading\\n"
         + env_setup
-        + "_stop_hb = threading.Event()\n"
-        + "def _hb():\n"
-        + "    while not _stop_hb.wait(15):\n"
-        + "        print('[heartbeat] still running...', flush=True)\n"
-        + "threading.Thread(target=_hb, daemon=True).start()\n"
-        + "try:\n"
-        + "\n".join("    " + ln for ln in inner_code.splitlines())
-        + "\nfinally:\n"
-        + "    _stop_hb.set()\n"
+        + "_stop_hb = threading.Event()\\n"
+        + "def _hb():\\n"
+        + "    while not _stop_hb.wait(15):\\n"
+        + "        print('[heartbeat] still running...', flush=True)\\n"
+        + "threading.Thread(target=_hb, daemon=True).start()\\n"
+        + "try:\\n"
+        + "\\n".join("    " + ln for ln in body_lines)
+        + "\\nfinally:\\n"
+        + "    _stop_hb.set()\\n"
     )
-
-
 def main() -> int:
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     log: list[str] = []
@@ -142,7 +153,7 @@ def main() -> int:
         timeout = int(os.environ.get("COLAB_TIMEOUT_SECONDS", "900"))
         if timeout < 30:
             timeout = 30
-        gpu = os.environ.get("COLAB_GPU", "H100").strip().upper()
+        gpu = os.environ.get("COLAB_GPU", "T4").strip().upper()
         allowed = {"T4", "L4", "A100", "H100"}
         if gpu not in allowed:
             raise ValueError("This production pipeline requires a GPU accelerator: T4, L4, A100, or H100.")
