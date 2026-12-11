@@ -17,8 +17,8 @@ jobs:
       - name: Install system deps
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libglu1 libxkbcommon0 libsm6 python3-pip
-          pip3 install -q pillow
+          sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libglu1 libxkbcommon0 libsm6 libegl1 libglx0 libglvnd0 libgl1-mesa-dri xvfb python3-pip python3-pil
+          pip3 install -q --break-system-packages pillow || true
 
       - name: Install Blender 4.2.3 LTS
         run: |
@@ -28,12 +28,13 @@ jobs:
           done
           tar -xf /tmp/blender.tar.xz -C /tmp
           sudo ln -sf /tmp/blender-4.2.3-linux-x64/blender /usr/local/bin/blender
+          /tmp/blender-4.2.3-linux-x64/4.2/python/bin/python3.11 -m pip install -q pillow
           blender --version
 
       - name: Run Live Iterative Tala Modification & 7M Build
         run: |
           mkdir -p /tmp/tala_matched_out
-          TALA_OUT_DIR=/tmp/tala_matched_out blender --background --python-exit-code 1 --python tala_character/modify_tala_matched.py
+          TALA_OUT_DIR=/tmp/tala_matched_out xvfb-run -a blender --background --python-exit-code 1 --python tala_character/modify_tala_matched.py
 
       - name: Validate Conformance & Build Pose Grid
         run: |
@@ -90,3 +91,4 @@ jobs:
             /tmp/tala_matched_out/conformance_report_matched.md
             /tmp/tala_matched_out/conformance_report_matched.json
             tala_character/modify_tala_matched.py
+            tala_character/tala_matched_parts.py
