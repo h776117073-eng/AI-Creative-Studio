@@ -58,7 +58,6 @@ def build_matched_materials():
     h_ramp.color_ramp.elements[1].position = 0.76
     h_ramp.color_ramp.elements[1].color = (0.30, 0.12, 0.045, 1.0)
     h_nt.links.new(h_tc.outputs["Object"], h_map.inputs["Vector"])
-    nt_dummy = None
     h_nt.links.new(h_map.outputs["Vector"], h_noise.inputs["Vector"])
     h_nt.links.new(h_noise.outputs["Fac"], h_ramp.inputs["Fac"])
     h_nt.links.new(h_ramp.outputs["Color"], h_bsdf.inputs["Base Color"])
@@ -158,7 +157,7 @@ def modify_hair(clean_objs, mats, col):
         ((0.0, 0.014, 1.495), 0.106, 0.100, None, 28),
         ((0.0, 0.004, 1.545), 0.120, 0.116, None, 28),
         ((0.0, 0.004, 1.588), 0.106, 0.108, None, 28),
-        ((0.0, 0.006, 1.622), 0.070, 0.072, None, 28),
+        ((0.0, 0.006, 1.618), 0.070, 0.072, None, 28),
     ]
     cap = base.create_loft_tube("Tala_Hair_Cap", cap_rings, mats["Hair"])
     base.link_to_collection(cap, col)
@@ -196,14 +195,15 @@ def modify_hair(clean_objs, mats, col):
 
     # 3. Sweeping Forehead Bangs & Soft Side Wispy Strands (smoothly curled, no sharp sticks)
     strand_specs = [
-        ("Tala_Hair_Bang_MainL", [Vector((0.036, -0.048, 1.618)), Vector((-0.014, -0.098, 1.584)), Vector((-0.070, -0.104, 1.542)), Vector((-0.108, -0.068, 1.490))], [0.026, 0.028, 0.021, 0.008]),
-        ("Tala_Hair_Bang_SubL", [Vector((0.022, -0.056, 1.612)), Vector((-0.028, -0.102, 1.574)), Vector((-0.084, -0.098, 1.524)), Vector((-0.114, -0.056, 1.468))], [0.019, 0.021, 0.015, 0.006]),
-        ("Tala_Hair_Bang_MainR", [Vector((-0.022, -0.054, 1.616)), Vector((0.028, -0.098, 1.582)), Vector((0.080, -0.100, 1.536)), Vector((0.110, -0.058, 1.486))], [0.023, 0.025, 0.019, 0.007]),
-        ("Tala_Hair_Bang_SubR", [Vector((0.005, -0.062, 1.610)), Vector((0.054, -0.096, 1.564)), Vector((0.098, -0.084, 1.510)), Vector((0.116, -0.046, 1.460))], [0.016, 0.017, 0.012, 0.005]),
+        ("Tala_Hair_Bang_MainL", [Vector((0.036, -0.048, 1.598)), Vector((-0.014, -0.098, 1.580)), Vector((-0.070, -0.104, 1.542)), Vector((-0.108, -0.068, 1.490))], [0.020, 0.028, 0.021, 0.008]),
+        ("Tala_Hair_Bang_SubL", [Vector((0.022, -0.056, 1.594)), Vector((-0.028, -0.102, 1.572)), Vector((-0.084, -0.098, 1.524)), Vector((-0.114, -0.056, 1.468))], [0.017, 0.021, 0.015, 0.006]),
+        ("Tala_Hair_Bang_MainR", [Vector((-0.022, -0.054, 1.597)), Vector((0.028, -0.098, 1.578)), Vector((0.080, -0.100, 1.536)), Vector((0.110, -0.058, 1.486))], [0.019, 0.025, 0.019, 0.007]),
+        ("Tala_Hair_Bang_SubR", [Vector((0.005, -0.062, 1.592)), Vector((0.054, -0.096, 1.562)), Vector((0.098, -0.084, 1.510)), Vector((0.116, -0.046, 1.460))], [0.015, 0.017, 0.012, 0.005]),
         ("Tala_Hair_Tendril_L1", [Vector((0.092, -0.040, 1.572)), Vector((0.120, -0.048, 1.510)), Vector((0.112, -0.042, 1.445)), Vector((0.086, -0.032, 1.388))], [0.016, 0.017, 0.011, 0.004]),
         ("Tala_Hair_Tendril_R1", [Vector((-0.092, -0.040, 1.572)), Vector((-0.120, -0.048, 1.510)), Vector((-0.112, -0.042, 1.445)), Vector((-0.086, -0.032, 1.388))], [0.016, 0.017, 0.011, 0.004]),
         ("Tala_Hair_Tendril_L2", [Vector((0.102, 0.006, 1.545)), Vector((0.124, -0.004, 1.476)), Vector((0.106, -0.014, 1.410)), Vector((0.082, -0.012, 1.366))], [0.013, 0.014, 0.009, 0.003]),
         ("Tala_Hair_Tendril_R2", [Vector((-0.102, 0.006, 1.545)), Vector((-0.124, -0.004, 1.476)), Vector((-0.106, -0.014, 1.410)), Vector((-0.082, -0.012, 1.366))], [0.013, 0.014, 0.009, 0.003]),
+        # Soft curved side-bun curls (hugging bun smoothly)
         ("Tala_Hair_BunLoop_L", [Vector((0.035, 0.010, 1.716)), Vector((0.072, 0.002, 1.702)), Vector((0.068, 0.018, 1.662))], [0.010, 0.008, 0.005]),
         ("Tala_Hair_BunLoop_R", [Vector((-0.035, 0.010, 1.716)), Vector((-0.072, 0.002, 1.702)), Vector((-0.068, 0.018, 1.662))], [0.010, 0.008, 0.005]),
     ]
@@ -410,6 +410,7 @@ def modify_face(clean_objs, mats, col):
     for _ in range(18):
         fx = rng.uniform(-0.015, 0.015)
         fz = rng.uniform(1.474, 1.488)
+        # Head surface at z=1.475 is cy=-0.016, rx=0.099, ry=0.098
         y_surf = -0.016 - 0.098 * math.sqrt(max(0.0, 1.0 - (fx / 0.099) ** 2))
         fy = y_surf - 0.0035
         freckle_centers.append((fx, fy, fz, rng.uniform(0.0014, 0.0022)))
