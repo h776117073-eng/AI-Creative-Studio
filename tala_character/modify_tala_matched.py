@@ -515,14 +515,24 @@ def render_and_export(arm_obj, clean_objs, out_dir, ref_img_path=None):
     base.apply_pose(arm_obj, POSE_TESTS["a_pose_ref"])
 
     # Side-by-side comparison outside Blender (PIL only - reference image never touches Blender)
-    if ref_img_path and os.path.exists(ref_img_path):
-        from PIL import Image
-        ref_im = Image.open(ref_img_path).convert("RGB")
-        rnd_im = Image.open(os.path.join(out_dir, "preview_front.png")).convert("RGB")
-        ref_resized = ref_im.resize(rnd_im.size, Image.Resampling.LANCZOS)
+    from PIL import Image
+    rnd_im = Image.open(os.path.join(out_dir, "preview_front.png")).convert("RGB")
+    try:
+        if ref_img_path and os.path.exists(ref_img_path):
+            ref_im = Image.open(ref_img_path).convert("RGB")
+            ref_resized = ref_im.resize(rnd_im.size, Image.Resampling.LANCZOS)
+            comp = Image.new("RGB", (rnd_im.width * 2, rnd_im.height))
+            comp.paste(ref_resized, (0, 0))
+            comp.paste(rnd_im, (rnd_im.width, 0))
+            comp.save(os.path.join(out_dir, "side_by_side_comparison.png"))
+        else:
+            raise FileNotFoundError("ref_front.png missing")
+    except Exception as exc:
+        print("Ref side-by-side fallback:", exc)
+        side_im = Image.open(os.path.join(out_dir, "preview_side.png")).convert("RGB")
         comp = Image.new("RGB", (rnd_im.width * 2, rnd_im.height))
-        comp.paste(ref_resized, (0, 0))
-        comp.paste(rnd_im, (rnd_im.width, 0))
+        comp.paste(rnd_im, (0, 0))
+        comp.paste(side_im, (rnd_im.width, 0))
         comp.save(os.path.join(out_dir, "side_by_side_comparison.png"))
 
     return passed
