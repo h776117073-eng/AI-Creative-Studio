@@ -66,8 +66,24 @@ jobs:
               grid.paste(im, (c * cw, r * ch))
               draw.text((c * cw + 12, r * ch + 12), pname, fill=(25, 25, 30))
           grid.save(os.path.join(out_dir, "pose_test_grid.png"))
+
+          os.makedirs("tala_character/previews", exist_ok=True)
+          for fn in ["preview_front.png", "preview_side.png", "preview_back.png", "preview_front_wire.png", "pose_test_grid.png", "side_by_side_comparison.png", "overlay_comparison.png"]:
+              p = os.path.join(out_dir, fn)
+              if os.path.exists(p):
+                  im = Image.open(p).convert("RGB")
+                  im.thumbnail((960, 960), Image.Resampling.LANCZOS)
+                  im.save(os.path.join("tala_character/previews", fn), optimize=True)
           print("CONFORMANCE_7M_MATCHED_VERIFIED_OK")
           EOF
+
+      - name: Commit Compact Previews to Repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f tala_character/previews/*.png
+          git diff --cached --quiet || git commit -m "chore: update rendered previews [skip ci]"
+          git push
 
       - name: Publish Matched 7M Release
         uses: softprops/action-gh-release@v2
@@ -84,6 +100,7 @@ jobs:
             /tmp/tala_matched_out/preview_front_wire.png
             /tmp/tala_matched_out/pose_test_grid.png
             /tmp/tala_matched_out/side_by_side_comparison.png
+            /tmp/tala_matched_out/overlay_comparison.png
             /tmp/tala_matched_out/live_step1_hair.png
             /tmp/tala_matched_out/live_step2_face.png
             /tmp/tala_matched_out/live_step3_clothing.png
