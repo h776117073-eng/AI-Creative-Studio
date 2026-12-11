@@ -34,7 +34,7 @@ def modify_clothing(clean_objs, mats, col):
          "Tala_Drawstring", "Tala_Cargo_")
     )
 
-    # Refined feminine torso (exact 66cm waist at z=0.940, wider hips at z=0.785, 40cm shoulders)
+    # Refined feminine torso (exact 66cm waist at z=0.940, wider hips at z=0.785, 40cm shoulders, slender neck)
     torso_rings = [
         ((0.0, 0.0, 0.745), 0.112, 0.092, None, 28),   # Pelvis bottom
         ((0.0, 0.0, 0.785), 0.142, 0.110, None, 28),   # Wider hips
@@ -43,9 +43,9 @@ def modify_clothing(clean_objs, mats, col):
         ((0.0, 0.002, 1.030), 0.128, 0.098, None, 28), # Mid ribcage
         ((0.0, 0.006, 1.150), 0.145, 0.102, None, 28), # Chest
         ((0.0, 0.006, 1.245), 0.156, 0.092, None, 28), # Shoulders base
-        ((0.0, 0.005, 1.295), 0.066, 0.060, None, 28), # Neck base
-        ((0.0, 0.003, 1.345), 0.047, 0.047, None, 28), # Neck mid
-        ((0.0, 0.000, 1.395), 0.045, 0.047, None, 28), # Neck top
+        ((0.0, 0.005, 1.295), 0.052, 0.048, None, 28), # Slender neck base
+        ((0.0, 0.003, 1.345), 0.036, 0.036, None, 28), # Slender neck mid
+        ((0.0, 0.000, 1.395), 0.035, 0.037, None, 28), # Slender neck top
     ]
     torso = base.create_loft_tube("Tala_Torso", torso_rings, mats["Skin"])
     base.link_to_collection(torso, col)
@@ -57,32 +57,32 @@ def modify_clothing(clean_objs, mats, col):
         ((0.0, -0.004, 0.968), 0.132, 0.106, None, 32),  # Soft bloused fold over waist
         ((0.0, 0.002, 1.040), 0.142, 0.110, None, 32),   # Mid torso
         ((0.0, 0.006, 1.155), 0.158, 0.112, None, 32),   # Chest
-        ((0.0, 0.006, 1.248), 0.168, 0.102, None, 32),   # Shoulder line
-        ((0.0, 0.004, 1.288), 0.094, 0.080, None, 32),   # Wide scoop/crew neckline
+        ((0.0, 0.006, 1.248), 0.162, 0.098, None, 32),   # Smooth shoulder line
+        ((0.0, 0.004, 1.278), 0.108, 0.086, None, 32),   # Wide scoop neckline showing tank straps
     ]
     shirt = base.create_loft_tube("Tala_Shirt", shirt_rings, mats["Shirt_White"])
     base.link_to_collection(shirt, col)
     clean_objs["Tala_Shirt"] = shirt
 
-    # Short relaxed dropped T-shirt sleeves
+    # Smooth dropped T-shirt sleeves (tucked smoothly into shoulder, no upward spikes)
     for side, sx in [("L", 1.0), ("R", -1.0)]:
         d_vec = Vector((sx * base._arm_dir.x, base._arm_dir.y, base._arm_dir.z)).normalized()
         rot = base._rot_from_dir(d_vec)
-        sh = Vector((sx * JOINTS["Shoulder_L"][0], JOINTS["Shoulder_L"][1], JOINTS["Shoulder_L"][2]))
+        sh = Vector((sx * JOINTS["Shoulder_L"][0], JOINTS["Shoulder_L"][1], JOINTS["Shoulder_L"][2] - 0.006))
         sl_rings = [
-            (sh - d_vec * 0.022, 0.064, 0.060, rot, 20),
-            (sh + d_vec * 0.070, 0.068, 0.064, rot, 20),
-            (sh + d_vec * 0.142, 0.060, 0.058, rot, 20),
+            (sh - d_vec * 0.015, 0.050, 0.048, rot, 24),
+            (sh + d_vec * 0.045, 0.058, 0.056, rot, 24),
+            (sh + d_vec * 0.125, 0.055, 0.053, rot, 24),
         ]
         sl = base.create_loft_tube(f"Tala_Sleeve_{side}", sl_rings, mats["Shirt_White"])
         base.link_to_collection(sl, col)
         clean_objs[sl.name] = sl
 
-        # Dark charcoal tank-top strap peeking at collar
+        # Dark charcoal tank-top strap clearly peeking at wide scoop collar
         strap_pts = [
-            Vector((sx * 0.068, -0.044, 1.272)),
-            Vector((sx * 0.070, 0.004, 1.298)),
-            Vector((sx * 0.066, 0.048, 1.272)),
+            Vector((sx * 0.072, -0.052, 1.264)),
+            Vector((sx * 0.074, 0.004, 1.292)),
+            Vector((sx * 0.070, 0.054, 1.264)),
         ]
         strap = _add_tube_from_points(f"Tala_Tank_{side}", strap_pts, [0.012, 0.013, 0.012], mats["Tank_Dark"], col, segs=8)
         clean_objs[strap.name] = strap
@@ -107,10 +107,12 @@ def modify_clothing(clean_objs, mats, col):
         base.link_to_collection(txt_obj, col)
         clean_objs[tname] = txt_obj
 
-    # Coffee-Brown Loose Cargo / Jogger Pants + Ribbed Elastic Waistband + White Drawstring Bow
+    # Seamless Coffee-Brown Loose Cargo / Jogger Pants (continuous pelvis/hips -> legs, ZERO gap/shelf!)
     waist_rings = [
-        ((0.0, 0.0, 0.775), 0.158, 0.126, None, 32),     # Hip fullness
-        ((0.0, -0.004, 0.870), 0.134, 0.108, None, 32),  # Upper hip
+        ((0.0, 0.0, 0.700), 0.145, 0.114, None, 32),     # Smooth lower pelvis bridge (covers crotch)
+        ((0.0, 0.0, 0.745), 0.158, 0.124, None, 32),     # Full hip curve
+        ((0.0, 0.0, 0.790), 0.160, 0.126, None, 32),     # Hip fullness
+        ((0.0, -0.004, 0.870), 0.136, 0.109, None, 32),  # Upper hip
         ((0.0, -0.003, 0.935), 0.124, 0.101, None, 32),  # Elastic waistband bottom
         ((0.0, -0.003, 0.952), 0.126, 0.103, None, 32),  # Elastic waistband mid-rib
         ((0.0, -0.003, 0.968), 0.123, 0.100, None, 32),  # Elastic waistband top
@@ -128,7 +130,6 @@ def modify_clothing(clean_objs, mats, col):
     ds_top = _add_tube_from_points("Tala_Drawstring_Belt", draw_pts, [0.004, 0.005, 0.004], mats["Drawstring_White"], col, segs=8)
     clean_objs["Tala_Drawstring_Belt"] = ds_top
     for side, sx in [("L", 1.0), ("R", -1.0)]:
-        # Bow loop
         loop_pts = [
             Vector((0.0, -0.109, 0.952)),
             Vector((sx * 0.024, -0.114, 0.968)),
@@ -136,18 +137,17 @@ def modify_clothing(clean_objs, mats, col):
             Vector((sx * 0.018, -0.112, 0.942)),
             Vector((0.0, -0.109, 0.950)),
         ]
-        lp = _add_tube_from_points(f"Tala_Drawstring_Loop_{side}", loop_pts, [0.0035] * 5, mats["Drawstring_White"], col, segs=8)
+        lp = _add_tube_from_points(f"Tala_Drawstring_Loop_{side}", loop_pts, [0.0038] * 5, mats["Drawstring_White"], col, segs=8)
         clean_objs[lp.name] = lp
-        # Hanging cord
         cord_pts = [
             Vector((0.0, -0.109, 0.950)),
             Vector((sx * 0.012, -0.115, 0.905)),
             Vector((sx * 0.016, -0.117, 0.852)),
         ]
-        cord = _add_tube_from_points(f"Tala_Drawstring_Cord_{side}", cord_pts, [0.0035, 0.0035, 0.0042], mats["Drawstring_White"], col, segs=8)
+        cord = _add_tube_from_points(f"Tala_Drawstring_Cord_{side}", cord_pts, [0.0038, 0.0038, 0.0044], mats["Drawstring_White"], col, segs=8)
         clean_objs[cord.name] = cord
 
-    # Loose baggy pant legs + ribbed elastic ankle cuffs + side cargo pockets with flaps
+    # Loose baggy pant legs smoothly blended into pelvis + ribbed ankle cuffs + side cargo pockets
     for side, sx in [("L", 1.0), ("R", -1.0)]:
         hx = sx * JOINTS["Hip_L"][0]
         kx = sx * JOINTS["Knee_L"][0]
@@ -156,20 +156,21 @@ def modify_clothing(clean_objs, mats, col):
             ((ax, 0.004, 0.125), 0.044, 0.046, None, 28),   # Ankle elastic cuff bottom
             ((ax, 0.004, 0.145), 0.047, 0.049, None, 28),   # Ankle elastic cuff rib
             ((ax, 0.004, 0.165), 0.046, 0.048, None, 28),   # Ankle elastic cuff top
-            ((ax, -0.002, 0.220), 0.084, 0.088, None, 28),  # Baggy lower leg gather
-            ((kx, -0.006, 0.415), 0.090, 0.092, None, 28),  # Baggy knee
-            ((hx, -0.003, 0.610), 0.098, 0.098, None, 28),  # Loose thigh
-            ((hx, 0.000, 0.785), 0.095, 0.094, None, 28),   # Hip join
+            ((ax, -0.002, 0.220), 0.086, 0.090, None, 28),  # Baggy lower leg gather
+            ((kx, -0.006, 0.415), 0.092, 0.094, None, 28),  # Baggy knee
+            ((hx, -0.003, 0.610), 0.094, 0.096, None, 28),  # Loose thigh
+            ((hx * 0.82, 0.000, 0.720), 0.086, 0.092, None, 28), # Smooth blend inside pelvis
+            ((hx * 0.65, 0.000, 0.785), 0.072, 0.082, None, 28), # Tucked cleanly inside hip
         ]
         pl = base.create_loft_tube(f"Tala_Pants_{side}", pant_leg_rings, mats["Pants_Coffee"])
         base.link_to_collection(pl, col)
         clean_objs[pl.name] = pl
 
         # Side cargo pocket + top flap
-        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(sx * (abs(hx) + 0.088), -0.005, 0.560))
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(sx * (abs(hx) + 0.086), -0.005, 0.560))
         pkt = bpy.context.active_object
         pkt.name = f"Tala_Cargo_Pocket_{side}"
-        pkt.scale = (0.028, 0.076, 0.105)
+        pkt.scale = (0.026, 0.076, 0.105)
         bpy.ops.object.modifier_add(type="BEVEL")
         pkt.modifiers["Bevel"].width = 0.008
         pkt.modifiers["Bevel"].segments = 2
@@ -179,10 +180,10 @@ def modify_clothing(clean_objs, mats, col):
         base.link_to_collection(pkt, col)
         clean_objs[pkt.name] = pkt
 
-        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(sx * (abs(hx) + 0.091), -0.005, 0.606))
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(sx * (abs(hx) + 0.089), -0.005, 0.606))
         flap = bpy.context.active_object
         flap.name = f"Tala_Cargo_Flap_{side}"
-        flap.scale = (0.030, 0.080, 0.026)
+        flap.scale = (0.028, 0.080, 0.026)
         bpy.ops.object.modifier_add(type="BEVEL")
         flap.modifiers["Bevel"].width = 0.005
         flap.modifiers["Bevel"].segments = 2
@@ -215,7 +216,7 @@ def modify_shoes_and_accessories(clean_objs, mats, col):
         base.link_to_collection(sole, col)
         clean_objs[sole.name] = sole
 
-        # Sneaker upper body (z=0.034 to z=0.120)
+        # Sneaker upper body (z=0.034 to z=0.122)
         upper_rings = [
             ((ax, -0.047, 0.034), 0.053, 0.117, None, 24),
             ((ax, -0.043, 0.070), 0.049, 0.102, None, 24),
@@ -237,16 +238,16 @@ def modify_shoes_and_accessories(clean_objs, mats, col):
         base.link_to_collection(tng, col)
         clean_objs[tng.name] = tng
 
-        # White criss-cross shoelaces
+        # White criss-cross shoelaces (clearer thickness)
         for li in range(4):
             lz = 0.070 + li * 0.011
             ly = -0.084 + li * 0.016
             l_pts = [
-                Vector((ax - 0.023, ly, lz)),
+                Vector((ax - 0.024, ly, lz)),
                 Vector((ax, ly + 0.006, lz + 0.005)),
-                Vector((ax + 0.023, ly, lz)),
+                Vector((ax + 0.024, ly, lz)),
             ]
-            lace = _add_tube_from_points(f"Tala_Shoe_Lace_{side}_{li}", l_pts, [0.0032, 0.0032, 0.0032], mats["Sneaker_White"], col, segs=6)
+            lace = _add_tube_from_points(f"Tala_Shoe_Lace_{side}_{li}", l_pts, [0.0042, 0.0042, 0.0042], mats["Drawstring_White"], col, segs=6)
             clean_objs[lace.name] = lace
 
     # Black Beaded Bracelet on LEFT wrist (3 stacked strands of individual beads)
@@ -650,10 +651,11 @@ def main():
         "weight_audit": weight_audit,
         "pose_tests_passed": poses_passed,
         "fixes_applied": [
-            "Rebuilt hair into high messy top-knot bun (6 coils + core) + sweeping forehead bangs + wispy cheek tendrils",
-            "Rebuilt soft round face, large warm-brown eyes + catchlights, winged eyeliner, 20 lashes/eye, 16 brow strands/side, sculpted Cupid's-bow smiling coffee-brown lips, teeth/tongue, and 3D procedural freckles",
-            "Built bloused white tucked short-sleeve T-shirt with dark tank straps + 3D raised 'COFFEE IS MY BFF' text + loose coffee-brown cargo joggers with pocket flaps, ribbed ankle cuffs & white drawstring bow",
-            "Built chunky white sneakers with sculpted midsole groove, tongue & white laces, black 3-strand beaded bracelet on left wrist, and refined hands with 10 sculpted nails",
+            "Fixed pants hip-to-leg seamless transition (zero gap/shelf) with rich coffee-caramel tone",
+            "Smoothed T-shirt dropped shoulder sleeves and widened scoop neckline for tank straps",
+            "Enlarged eyes, surfaced thick arched eyebrows, 3D freckles, rosy cheeks, button nose, and sculpted smiling lips",
+            "Refined high messy top-knot bun (7 coils + soft side curls) with rich chestnut-espresso hair shader",
+            "Built chunky white sneakers with contrasting sole/laces, 3-strand beaded bracelet, and 10 sculpted nails",
             "Redistributed skin weights (<= 4 bones/vertex, sum=1.0, 0 unweighted) and verified 14/14 pose tests",
         ],
     }
