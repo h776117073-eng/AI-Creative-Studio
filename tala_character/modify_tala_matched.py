@@ -381,7 +381,7 @@ def build_high_detail_sculpt_7m(clean_objs, col_sculpt):
         for obj in list(col_sculpt.objects):
             if total_polys >= 7_000_000:
                 break
-            if any(k in obj.name for k in ("Head", "Pants_L", "Pants_R", "Shirt", "Torso", "Arm_L", "Arm_R")):
+            if any(k in obj.name for k in ("Head", "Pants_L", "Pants_R", "Pants_Waist", "Shirt", "Torso", "Arm_L", "Arm_R", "Sleeve_", "Shoe_Upper", "Shoe_Sole", "Hair_Bun", "Hair_Cap")):
                 before = len(obj.data.polygons)
                 sub = obj.modifiers.new("Subsurf_7M_Boost", "SUBSURF")
                 sub.levels = 1
