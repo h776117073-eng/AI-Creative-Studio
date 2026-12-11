@@ -207,7 +207,7 @@ def modify_shoes_and_accessories(clean_objs, mats, col):
     d_vec = Vector((base._arm_dir.x, base._arm_dir.y, base._arm_dir.z)).normalized()
     sh = Vector(JOINTS["Shoulder_L"])
     wr = sh + d_vec * base._upper_len + d_vec * base._fore_len
-    rot_w = base._rot_from_dir(d_vec).to_matrix()
+    rot_w = base._rot_from_dir(d_vec).to_3x3()
     bm_br = bmesh.new()
     for ring_idx, offset in enumerate([-0.014, -0.004, 0.006]):
         c_pos = wr + d_vec * offset
@@ -220,9 +220,10 @@ def modify_shoes_and_accessories(clean_objs, mats, col):
     br_mesh = bpy.data.meshes.new("Tala_Bracelet_L_Mesh")
     bm_br.to_mesh(br_mesh)
     bm_br.free()
+    for poly in br_mesh.polygons:
+        poly.use_smooth = True
     br_obj = bpy.data.objects.new("Tala_Bracelet_L", br_mesh)
     br_obj.data.materials.append(mats["Bead_Black"])
-    bpy.ops.object.shade_smooth()
     base.link_to_collection(br_obj, col)
     clean_objs["Tala_Bracelet_L"] = br_obj
 
