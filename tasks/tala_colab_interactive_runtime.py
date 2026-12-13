@@ -136,7 +136,7 @@ try:
     start("openbox", ["openbox"])
     start("x11vnc", ["x11vnc", "-display", display, "-forever", "-shared",
                      "-localhost", "-nopw", "-rfbport", "5900"])
-    start("websockify", ["websockify", "--web=/usr/share/novnc", "8765", "localhost:5900"])
+    start("websockify", ["websockify", "--web=/usr/share/novnc", "0.0.0.0:8765", "localhost:5900"])
 
     gui_log = open(SESSION_ROOT / "blender_gui.log", "w")
     blender_gui = subprocess.Popen(

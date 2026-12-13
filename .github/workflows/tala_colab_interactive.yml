@@ -91,8 +91,8 @@ jobs:
           python - <<'PY'
           import os, json, base64, subprocess
           from pathlib import Path
-          from urllib.parse import urlparse, quote
-          import requests
+          from urllib.parse import urlparse
+          import requests, time
           from colab_cli.common import state
 
           session_name=os.environ["SESSION_NAME"]
@@ -104,12 +104,21 @@ jobs:
           if "8080-" not in host:
               raise RuntimeError("Unexpected Colab runtime host format; refusing to guess the forwarded URL.")
           host=host.replace("8080-","8765-",1)
-          proxy=(f"{parsed.scheme}://{host}/vnc.html"
-                 "?autoconnect=true&resize=scale&path=websockify&authuser=0"
-                 f"&colab-runtime-proxy-token={quote(str(s.token),safe='')}")
-          response=requests.get(proxy,timeout=30)
-          if response.status_code != 200 or "noVNC" not in response.text:
-              raise RuntimeError(f"noVNC proxy verification failed: HTTP {response.status_code}")
+          proxy_base=f"{parsed.scheme}://{host}/vnc.html"
+          params={"autoconnect":"true","resize":"scale","path":"websockify",
+                  "authuser":"0","colab-runtime-proxy-token":str(s.token)}
+          response=None
+          for attempt in range(8):
+              response=requests.get(proxy_base,params=params,timeout=30)
+              if response.status_code == 200 and "noVNC" in response.text:
+                  break
+              print("NOVNC_PROXY_RETRY",attempt+1,"HTTP",response.status_code,
+                    "content_type",response.headers.get("Content-Type"),
+                    "body",response.text[:180].replace("\\n"," "))
+              time.sleep(3)
+          if response is None or response.status_code != 200 or "noVNC" not in response.text:
+              raise RuntimeError("noVNC proxy verification failed after retries; see diagnostic body above.")
+          proxy=response.url
           Path("output/tala_colab_runtime_status.json").write_text(json.dumps({
               "session_name":session_name,
               "session_url_host":parsed.hostname,
