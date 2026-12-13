@@ -1,7 +1,7 @@
 # TALA Master Character — Revision 70
 
 **Master character project:** https://higgsfield.ai/3d-jutsu/77f5b32e-2212-469a-8363-ff47ad3b278f  
-**Latest saved revision:** 70  
+**Latest saved revision:** 73  
 **Source repository:** h776117073-eng/AI-Creative-Studio  
 **Branch:** tala/master-character-rev70
 
@@ -64,3 +64,18 @@ https://higgsfield.ai/3d-jutsu/77f5b32e-2212-469a-8363-ff47ad3b278f
 - This GitHub branch contains this work log and the Colab workspace reference, not binary copies of the 112 MB Blender scene or 26 MB GLB.
 
 Do not mark the model final until reference alignment, full-body deformation tests, topology review and runtime export validation are complete.
+
+## Revision 71–73 — animated jogger deformation
+
+- Rebuilt both high-poly jogger-leg meshes from their sculpted Multires level-2 surface into 7,362-vertex meshes.
+- Rebound each leg to the production skeleton with thigh/shin vertex groups and a 100 mm smooth blend zone around the knee.
+- Each leg now has exactly one Armature modifier using the correct thigh/shin groups. The duplicated modifier and duplicate group names were removed in revision 72.
+- Group-specific deformation QA: thigh-only vertices moved 0.00 mm under the isolated knee test; shin-only vertices moved an average of about 102.4 mm under a 0.45-radian knee bend.
+- A three-quarter knee-bend render was visually inspected. The trouser surface remained continuous across the knee, with no visible holes, seam gaps, severe pinching or cuff/shoe separation.
+- Removed the temporary hidden backup objects after verification. The prior scene revisions remain available in project history.
+
+## Latest saved files — revision 73
+
+- Blender scene: **114,258,201 bytes**
+- GLB export: **26,666,024 bytes**
+- Project: https://higgsfield.ai/3d-jutsu/77f5b32e-2212-469a-8363-ff47ad3b278f
