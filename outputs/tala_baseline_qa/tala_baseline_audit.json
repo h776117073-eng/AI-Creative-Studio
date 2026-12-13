@@ -1,0 +1,92 @@
+{
+  "audit_version": "1.0",
+  "blender_version": "4.2.3 LTS",
+  "source_file": "/home/runner/work/AI-Creative-Studio/AI-Creative-Studio/outputs/character_3d_rigged/rigged/character_rigged.blend",
+  "scene": "Scene",
+  "render_engine_original": "BLENDER_EEVEE_NEXT",
+  "object_count": 2,
+  "mesh_count": 1,
+  "armature_count": 1,
+  "total_vertices": 145688,
+  "total_edges": 267230,
+  "total_faces": 107102,
+  "bounds": {
+    "min": [
+      0.04237499088048935,
+      -0.45872414112091064,
+      -0.46270209550857544
+    ],
+    "max": [
+      0.2943750321865082,
+      0.480970174074173,
+      0.4533541202545166
+    ]
+  },
+  "dimensions": [
+    0.252,
+    0.93969,
+    0.91606
+  ],
+  "materials": [
+    "Character_Baked_Albedo"
+  ],
+  "armatures": [
+    {
+      "name": "Motius_SMPL22_Rig",
+      "bone_count": 22,
+      "bones": [
+        "Pelvis",
+        "L_Hip",
+        "L_Knee",
+        "L_Ankle",
+        "L_Foot",
+        "R_Hip",
+        "R_Knee",
+        "R_Ankle",
+        "R_Foot",
+        "Spine1",
+        "Spine2",
+        "Spine3",
+        "Neck",
+        "Head",
+        "L_Collar",
+        "L_Shoulder",
+        "L_Elbow",
+        "L_Wrist",
+        "R_Collar",
+        "R_Shoulder",
+        "R_Elbow",
+        "R_Wrist"
+      ]
+    }
+  ],
+  "mesh_objects": [
+    {
+      "name": "character_raw",
+      "vertices": 145688,
+      "edges": 267230,
+      "faces": 107102,
+      "materials": [
+        "Character_Baked_Albedo"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "vertex_groups": 19,
+      "modifiers": [
+        {
+          "name": "Motius_SMPL22_Rig",
+          "type": "ARMATURE"
+        }
+      ],
+      "armature_modifiers": 1,
+      "shape_keys": [],
+      "weighted_vertices": 145688,
+      "weighted_ratio": 1.0,
+      "max_influences": 4
+    }
+  ],
+  "weighted_vertices": 145688,
+  "weighted_ratio": 1.0,
+  "max_vertex_influences": 4
+}
