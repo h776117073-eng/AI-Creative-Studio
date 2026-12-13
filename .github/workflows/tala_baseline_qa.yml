@@ -1,0 +1,72 @@
+name: Tala baseline Blender audit and visual previews
+
+on:
+  push:
+    branches:
+      - tala-baseline-qa-20261213
+    paths:
+      - "tasks/tala_baseline_qa.py"
+      - ".github/workflows/tala_baseline_qa.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout isolated audit branch
+        uses: actions/checkout@v4
+        with:
+          ref: tala-baseline-qa-20261213
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libglu1 libxkbcommon0 libsm6 libegl1 libglx0 libglvnd0 libgl1-mesa-dri xz-utils
+
+      - name: Install Blender 4.2.3 LTS
+        run: |
+          curl -fL --retry 5 --retry-delay 4 https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz -o /tmp/blender.tar.xz
+          tar -xf /tmp/blender.tar.xz -C /tmp
+          sudo ln -sf /tmp/blender-4.2.3-linux-x64/blender /usr/local/bin/blender
+          blender --version
+
+      - name: Audit untouched source BLEND and render four views
+        run: |
+          mkdir -p "$RUNNER_TEMP/tala_baseline_qa"
+          blender --background outputs/character_3d_rigged/rigged/character_rigged.blend \
+            --python tasks/tala_baseline_qa.py -- --out "$RUNNER_TEMP/tala_baseline_qa"
+          test -s "$RUNNER_TEMP/tala_baseline_qa/tala_baseline_audit.json"
+          test -s "$RUNNER_TEMP/tala_baseline_qa/preview_front.png"
+          test -s "$RUNNER_TEMP/tala_baseline_qa/preview_side.png"
+          test -s "$RUNNER_TEMP/tala_baseline_qa/preview_back.png"
+          test -s "$RUNNER_TEMP/tala_baseline_qa/preview_three_quarter.png"
+          OUT_DIR="$RUNNER_TEMP/tala_baseline_qa" python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          p=Path(os.environ["OUT_DIR"])/"tala_baseline_audit.json"
+          r=json.loads(p.read_text())
+          assert r["mesh_count"] > 0
+          assert r["total_vertices"] > 0
+          assert r["armature_count"] >= 1
+          print("AUDIT_ASSERTIONS_OK", r["mesh_count"], r["total_vertices"], r["total_faces"], r["weighted_ratio"])
+          PY
+
+      - name: Upload rendered audit evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: tala-baseline-audit-and-previews
+          path: \${{ runner.temp }}/tala_baseline_qa/
+          retention-days: 30
+
+      - name: Save audit report and previews to isolated branch
+        run: |
+          mkdir -p outputs/tala_baseline_qa
+          cp "$RUNNER_TEMP/tala_baseline_qa/"* outputs/tala_baseline_qa/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add outputs/tala_baseline_qa/
+          git diff --cached --quiet || git commit -m "chore(tala): save baseline Blender audit and previews"
+          git push origin HEAD:tala-baseline-qa-20261213
