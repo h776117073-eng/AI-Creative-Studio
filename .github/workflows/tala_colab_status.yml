@@ -1,0 +1,60 @@
+name: Inspect only Tala's dedicated Colab session
+
+on:
+  push:
+    branches:
+      - tala-colab-status-20261213
+    paths:
+      - ".github/workflows/tala_colab_status.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      SESSION_NAME: tala-interactive-49068093073-1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: tala-colab-status-20261213
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install Colab CLI
+        run: |
+          python -m pip install --upgrade google-colab-cli google-auth
+      - name: Configure ADC
+        env:
+          COLAB_CREDENTIALS: ${{ secrets.COLAB_CREDENTIALS }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.config/gcloud"
+          python - <<'PY'
+          import json,os,pathlib
+          raw=os.environ["COLAB_CREDENTIALS"]
+          data=json.loads(raw)
+          if data.get("type") not in {"authorized_user","service_account","external_account","impersonated_service_account"}:
+              raise SystemExit("Unsupported ADC credential type.")
+          p=pathlib.Path.home()/".config/gcloud/application_default_credentials.json"
+          p.write_text(raw); p.chmod(0o600)
+          with open(os.environ["GITHUB_ENV"],"a") as f: f.write(f"GOOGLE_APPLICATION_CREDENTIALS={p}\n")
+          print("ADC ready.")
+          PY
+      - name: Read the dedicated Tala session state only
+        run: |
+          set -euo pipefail
+          colab --auth=adc status -s "$SESSION_NAME"
+          python - <<'PY'
+          from colab_cli.common import state
+          import os,json
+          s=state.get_session(os.environ["SESSION_NAME"])
+          if s is None:
+              raise SystemExit("Tala session not found.")
+          print(json.dumps({"session_name":os.environ["SESSION_NAME"],"session_url_host":s.url.split('/')[2],"has_runtime_token":bool(s.token)},indent=2))
+          PY
