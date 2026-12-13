@@ -1,7 +1,7 @@
 # TALA 3D — Revision 32 Work Log
 
 **Project:** [TALA COFFEE — Cinematic 30s Commercial Scene](https://higgsfield.ai/3d-jutsu/79346d82-7168-453e-8789-c0d16d1c5b06)  
-**Committed scene revision:** 32  
+**Latest committed scene revision:** 33 (Revision 32 lookdev remains the preceding milestone)  
 **Blender runtime:** Blender 5.2 worker  
 **Reference workspace:** [Interactive Blender sculpt studio notebook](https://colab.research.google.com/github/h776117073-eng/AI-Creative-Studio/blob/main/notebooks/TALA_INTERACTIVE_BLENDER_SCULPT_STUDIO.ipynb)
 
@@ -70,3 +70,12 @@ Do not describe the character as final or fully reference-matched until those st
 - Nail-to-finger surface gaps stayed approximately 0.04–2.21 mm on the eight fingers, 0.01–2.61 mm on the cup-hand thumb, and 0.06–5.79 mm on the resting-hand thumb. The resting thumb needs a closer fit pass.
 - The 1.6999 m overall height is confirmed, but the reference proportion audit is still open. Head/hair scale, torso-to-leg balance and silhouette must be compared directly against the approved front/side/back sheets before changing proportions.
 
+
+
+## Revision 33 — resting-thumb nail fit
+
+- Found a 5.79 mm maximum gap on the resting-hand thumb nail plate.
+- Applied a local surface-conform correction to 59 vertices, preserving the distal thumb bone binding and the rest of the nail mesh.
+- Re-ran the 11-frame test (frames 1, 32, 80, 120, 160, 200, 320, 480, 560, 680 and 720).
+- Resting-thumb maximum gap is now 0.75 mm; the maximum across all ten nails and all tested frames is 2.61 mm.
+- This is a geometric proximity check, not a substitute for final rendered close-up review.
