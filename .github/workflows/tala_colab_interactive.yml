@@ -1,0 +1,173 @@
+name: Tala interactive Blender on dedicated Colab session
+
+on:
+  push:
+    branches:
+      - tala-interactive-colab-20261213
+    paths:
+      - "tasks/tala_colab_interactive_runtime.py"
+      - ".github/workflows/tala_colab_interactive.yml"
+      - ".github/keys/tala_colab_access_public.pem"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tala-interactive-colab-${{ github.run_id }}-${{ github.run_attempt }}
+  cancel-in-progress: false
+
+jobs:
+  start-dedicated-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      SESSION_NAME: tala-interactive-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - name: Checkout isolated Tala branch
+        uses: actions/checkout@v4
+        with:
+          ref: tala-interactive-colab-20261213
+
+      - name: Set up Python and Node for official Colab CLI
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install official Google Colab CLI
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --upgrade google-colab-cli google-auth requests
+          colab --help
+          colab new --help
+          colab exec --help
+
+      - name: Configure Google ADC without printing credentials
+        env:
+          COLAB_CREDENTIALS: ${{ secrets.COLAB_CREDENTIALS }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.config/gcloud" output
+          if [ -z "${COLAB_CREDENTIALS:-}" ]; then
+            echo "::error::COLAB_CREDENTIALS is missing."
+            exit 1
+          fi
+          python - <<'PY'
+          import json, os, pathlib
+          raw=os.environ["COLAB_CREDENTIALS"]
+          data=json.loads(raw)
+          if data.get("type") not in {"authorized_user","service_account","external_account","impersonated_service_account"}:
+              raise SystemExit("Unsupported Google ADC credential type; secret contents were not printed.")
+          p=pathlib.Path.home()/".config/gcloud/application_default_credentials.json"
+          p.write_text(raw,encoding="utf-8")
+          p.chmod(0o600)
+          with open(os.environ["GITHUB_ENV"],"a",encoding="utf-8") as f:
+              f.write(f"GOOGLE_APPLICATION_CREDENTIALS={p}\n")
+          print("Google ADC validated; secret contents were not printed.")
+          PY
+
+      - name: Create one uniquely named CPU-first Colab session
+        run: |
+          set -euo pipefail
+          colab --auth=adc ls | tee output/colab_sessions_before.txt
+          if grep -F "$SESSION_NAME" output/colab_sessions_before.txt >/dev/null; then
+            echo "::error::This exact Tala session name already exists; refusing to touch it."
+            exit 1
+          fi
+          colab --auth=adc new -s "$SESSION_NAME" 2>&1 | tee output/colab_new.log
+          touch output/tala_session_created_by_this_run
+          colab --auth=adc status -s "$SESSION_NAME" 2>&1 | tee -a output/colab_new.log
+
+      - name: Install Blender and start the interactive GUI inside that session
+        run: |
+          set -euo pipefail
+          colab --auth=adc exec -s "$SESSION_NAME" --timeout 1500 -f tasks/tala_colab_interactive_runtime.py 2>&1 | tee output/colab_exec.log
+          grep -q "TALA_INTERACTIVE_BLENDER_READY" output/colab_exec.log
+
+      - name: Create encrypted noVNC handoff link
+        env:
+          SESSION_NAME: ${{ env.SESSION_NAME }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import os, json, base64, subprocess, tempfile
+          from pathlib import Path
+          from urllib.parse import urlparse, quote
+          import requests
+          from colab_cli.common import state
+
+          session_name=os.environ["SESSION_NAME"]
+          s=state.get_session(session_name)
+          if s is None:
+              raise RuntimeError("Colab CLI did not retain the dedicated session state.")
+          parsed=urlparse(s.url)
+          host=parsed.hostname or ""
+          if "8080-" not in host:
+              raise RuntimeError("Unexpected Colab runtime host format; refusing to guess the forwarded URL.")
+          host=host.replace("8080-","6080-",1)
+          proxy=(f"{parsed.scheme}://{host}/vnc.html"
+                 "?autoconnect=true&resize=scale&path=websockify&authuser=0"
+                 f"&colab-runtime-proxy-token={quote(str(s.token),safe='')}")
+          response=requests.get(proxy,timeout=30)
+          if response.status_code != 200 or "noVNC" not in response.text:
+              raise RuntimeError(f"noVNC proxy verification failed: HTTP {response.status_code}")
+          Path("output/tala_colab_runtime_status.json").write_text(json.dumps({
+              "session_name":session_name,
+              "session_url_host":parsed.hostname,
+              "forwarded_port":6080,
+              "novnc_http_status":response.status_code,
+              "runtime_left_running":True,
+              "other_sessions_touched":False
+          },indent=2),encoding="utf-8")
+          Path("output/tala_colab_access_plain.tmp").write_text(proxy,encoding="utf-8")
+          subprocess.run([
+              "openssl","pkeyutl","-encrypt","-pubin",
+              "-inkey",".github/keys/tala_colab_access_public.pem",
+              "-in","output/tala_colab_access_plain.tmp",
+              "-out","output/tala_colab_access.enc",
+              "-pkeyopt","rsa_padding_mode:oaep",
+              "-pkeyopt","rsa_oaep_md:sha256"
+          ],check=True)
+          encrypted=Path("output/tala_colab_access.enc").read_bytes()
+          Path("output/tala_colab_access.enc.b64").write_text(base64.b64encode(encrypted).decode("ascii")+"\n",encoding="ascii")
+          Path("output/tala_colab_access_plain.tmp").unlink()
+          Path("output/tala_colab_access.enc").unlink()
+          print("NOVNC_PROXY_VERIFIED",response.status_code)
+          print("SESSION_NAME",session_name)
+          print("ACCESS_LINK_ENCRYPTED")
+          PY
+
+      - name: Save encrypted handoff to isolated GitHub branch
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add output/tala_colab_access.enc.b64 output/tala_colab_runtime_status.json
+          git commit -m "chore(tala): store encrypted dedicated Colab session handoff"
+          git push origin HEAD:tala-interactive-colab-20261213
+
+      - name: Upload non-secret runtime diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tala-interactive-colab-diagnostics-${{ github.run_id }}
+          path: |
+            output/colab_sessions_before.txt
+            output/colab_new.log
+            output/colab_exec.log
+            output/tala_colab_runtime_status.json
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Stop only this run's own session if setup failed
+        if: failure()
+        run: |
+          if [ -f output/tala_session_created_by_this_run ]; then
+            colab --auth=adc stop -s "$SESSION_NAME" || true
+          else
+            echo "No session created by this run; no Colab session was stopped."
+          fi
