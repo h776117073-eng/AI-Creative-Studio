@@ -54,13 +54,6 @@ jobs:
           print("AUDIT_ASSERTIONS_OK", r["mesh_count"], r["total_vertices"], r["total_faces"], r["weighted_ratio"])
           PY
 
-      - name: Upload rendered audit evidence
-        uses: actions/upload-artifact@v4
-        with:
-          name: tala-baseline-audit-and-previews
-          path: \${{ runner.temp }}/tala_baseline_qa/
-          retention-days: 30
-
       - name: Save audit report and previews to isolated branch
         run: |
           mkdir -p outputs/tala_baseline_qa
@@ -70,3 +63,10 @@ jobs:
           git add outputs/tala_baseline_qa/
           git diff --cached --quiet || git commit -m "chore(tala): save baseline Blender audit and previews"
           git push origin HEAD:tala-baseline-qa-20261213
+
+      - name: Upload rendered audit evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: tala-baseline-audit-and-previews
+          path: outputs/tala_baseline_qa/
+          retention-days: 30
