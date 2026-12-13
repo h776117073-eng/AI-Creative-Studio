@@ -103,7 +103,7 @@ jobs:
           host=parsed.hostname or ""
           if "8080-" not in host:
               raise RuntimeError("Unexpected Colab runtime host format; refusing to guess the forwarded URL.")
-          host=host.replace("8080-","6080-",1)
+          host=host.replace("8080-","8765-",1)
           proxy=(f"{parsed.scheme}://{host}/vnc.html"
                  "?autoconnect=true&resize=scale&path=websockify&authuser=0"
                  f"&colab-runtime-proxy-token={quote(str(s.token),safe='')}")
@@ -113,7 +113,7 @@ jobs:
           Path("output/tala_colab_runtime_status.json").write_text(json.dumps({
               "session_name":session_name,
               "session_url_host":parsed.hostname,
-              "forwarded_port":6080,
+              "forwarded_port":8765,
               "novnc_http_status":response.status_code,
               "runtime_left_running":True,
               "other_sessions_touched":False

@@ -136,7 +136,7 @@ try:
     start("openbox", ["openbox"])
     start("x11vnc", ["x11vnc", "-display", display, "-forever", "-shared",
                      "-localhost", "-nopw", "-rfbport", "5900"])
-    start("websockify", ["websockify", "--web=/usr/share/novnc", "6080", "localhost:5900"])
+    start("websockify", ["websockify", "--web=/usr/share/novnc", "8765", "localhost:5900"])
 
     gui_log = open(SESSION_ROOT / "blender_gui.log", "w")
     blender_gui = subprocess.Popen(
@@ -151,14 +151,14 @@ try:
     # Verify the local noVNC web endpoint before declaring the runtime ready.
     for _ in range(15):
         try:
-            with socket.create_connection(("127.0.0.1", 6080), timeout=2):
+            with socket.create_connection(("127.0.0.1", 8765), timeout=2):
                 break
         except OSError:
             time.sleep(1)
     else:
-        raise RuntimeError("noVNC port 6080 did not start.")
+        raise RuntimeError("noVNC port 8765 did not start.")
     import urllib.request as _url
-    with _url.urlopen("http://127.0.0.1:6080/vnc.html", timeout=15) as response:
+    with _url.urlopen("http://127.0.0.1:8765/vnc.html", timeout=15) as response:
         if response.status != 200:
             raise RuntimeError(f"Local noVNC returned HTTP {response.status}")
 
@@ -170,7 +170,7 @@ try:
         "blender_version": version.stdout.splitlines()[0],
         "references": [p.name for p in refs.iterdir()],
         "display": display,
-        "novnc_port": 6080,
+        "novnc_port": 8765,
         "processes": processes,
         "source_preserved": True,
         "other_sessions_touched": False,
