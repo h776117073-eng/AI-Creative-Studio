@@ -60,3 +60,13 @@ This is a refinement pass, not a final Disney/Pixar-level character approval. Th
 6. Perform deformation tests across the full animation range, then retopology and final export QA.
 
 Do not describe the character as final or fully reference-matched until those stages have been completed and visually verified.
+
+
+## Additional QA — geometry and deformation
+
+- Evaluated the full TALA mesh bounds at frame 1: 1.6999 m tall, 1.0645 m wide and 0.6409 m deep.
+- Confirmed the existing rig has four IK constraints: left/right hands and left/right feet.
+- Rechecked all ten nail plates against their matching finger meshes over frames 1, 32, 80, 120, 160, 200, 320, 480, 560, 680 and 720.
+- Nail-to-finger surface gaps stayed approximately 0.04–2.21 mm on the eight fingers, 0.01–2.61 mm on the cup-hand thumb, and 0.06–5.79 mm on the resting-hand thumb. The resting thumb needs a closer fit pass.
+- The 1.6999 m overall height is confirmed, but the reference proportion audit is still open. Head/hair scale, torso-to-leg balance and silhouette must be compared directly against the approved front/side/back sheets before changing proportions.
+
