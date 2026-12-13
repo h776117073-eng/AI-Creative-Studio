@@ -73,11 +73,6 @@ jobs:
       - name: Create one uniquely named CPU-first Colab session
         run: |
           set -euo pipefail
-          colab --auth=adc ls | tee output/colab_sessions_before.txt
-          if grep -F "$SESSION_NAME" output/colab_sessions_before.txt >/dev/null; then
-            echo "::error::This exact Tala session name already exists; refusing to touch it."
-            exit 1
-          fi
           colab --auth=adc new -s "$SESSION_NAME" 2>&1 | tee output/colab_new.log
           touch output/tala_session_created_by_this_run
           colab --auth=adc status -s "$SESSION_NAME" 2>&1 | tee -a output/colab_new.log
@@ -94,7 +89,7 @@ jobs:
         run: |
           set -euo pipefail
           python - <<'PY'
-          import os, json, base64, subprocess, tempfile
+          import os, json, base64, subprocess
           from pathlib import Path
           from urllib.parse import urlparse, quote
           import requests
@@ -156,7 +151,6 @@ jobs:
         with:
           name: tala-interactive-colab-diagnostics-${{ github.run_id }}
           path: |
-            output/colab_sessions_before.txt
             output/colab_new.log
             output/colab_exec.log
             output/tala_colab_runtime_status.json
