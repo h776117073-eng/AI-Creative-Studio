@@ -34,11 +34,15 @@ def ensure_assets():
 def load_pipeline():
     if "_TALA_AI_PIPE" in globals():
         return globals()["_TALA_AI_PIPE"], globals()["_TALA_AI_TORCH"]
-    print("[TALA] Installing/validating video-generation dependencies...", flush=True)
-    subprocess.run([sys.executable, "-m", "pip", "install", "-q",
-        "diffusers==0.36.0", "transformers==4.57.1", "accelerate",
-        "safetensors", "imageio", "imageio-ffmpeg", "huggingface_hub>=0.34.0"], check=True)
+    print("[TALA] Replacing the preinstalled Diffusers package with the verified stable 0.35.1 build...", flush=True)
+    subprocess.run([sys.executable, "-m", "pip", "uninstall", "-y", "diffusers"], check=False, capture_output=True, text=True)
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--no-cache-dir",
+        "diffusers==0.35.1", "transformers==4.57.1", "accelerate==1.10.1",
+        "safetensors", "imageio", "imageio-ffmpeg", "huggingface_hub==0.36.0"], check=True)
     import torch
+    import diffusers
+    print("[TALA] Verified Diffusers:", diffusers.__version__, flush=True)
+    from diffusers.utils import is_flax_available
     from diffusers import AnimateDiffVideoToVideoPipeline, DDIMScheduler, MotionAdapter
     base_id = "Lykon/dreamshaper-8"
     adapter_id = "guoyww/animatediff-motion-adapter-v1-5-2"
