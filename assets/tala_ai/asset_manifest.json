@@ -17,5 +17,8 @@
     "tala_cafe_exterior.jpg"
   ],
   "legacy_anchor_warning": "The old scene_01.jpg through scene_05.jpg frames came from a different mascot design and must not be used.",
-  "note": "The authoritative Drive brief is a 20-second Tala-only short with five 4-second scenes: sad, golden bean falls, touch, golden steam heart, warm ending."
+  "note": "The authoritative Drive brief is a 20-second Tala-only short with five 4-second scenes: sad, golden bean falls, touch, golden steam heart, warm ending.",
+  "scene_01_continuity_frame": "continuity/scene_01_last_frame.png",
+  "scene_01_status": "Generated from original Drive café and Tala references; duration repaired to 4.00 seconds and full-stream decode verified.",
+  "scene_02_source_frame": "continuity/scene_01_last_frame.png"
 }

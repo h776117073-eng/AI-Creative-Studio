@@ -1,0 +1,30 @@
+{
+  "scene_index": 1,
+  "scene_name": "Tala Alone After Closing",
+  "model": "AnimateDiffVideoToVideoPipeline / DreamShaper-8 / motion-adapter-v1-5-2",
+  "ip_adapter_enabled": true,
+  "ip_adapter_scale": 0.85,
+  "source_frame": "tala_cafe_interior.jpg",
+  "character_reference": "tala_character.jpg",
+  "prompt_tokens": 73,
+  "negative_prompt_tokens": 49,
+  "strength": 0.68,
+  "frames_generated": 16,
+  "output_width": 1920,
+  "output_height": 1080,
+  "target_fps": 24,
+  "target_duration_seconds": 4.0,
+  "motion_mean": 4.416770426432292,
+  "mean_luma": 116.71978759765625,
+  "sharpness_proxy": 420.681884765625,
+  "output_bytes": 2561140,
+  "status": "PASS",
+  "duration_repair": {
+    "source_duration_seconds": 3.542,
+    "target_duration_seconds": 4.0,
+    "measured_duration": "00:00:04.00",
+    "method": "clone-pad final frame, trim to 4.0s",
+    "ffmpeg_filter": "tpad=stop_mode=clone:stop_duration=1.2,trim=duration=4,setpts=PTS-STARTPTS",
+    "encoding": "H.264, CRF 20, animation tune, veryfast preset"
+  }
+}

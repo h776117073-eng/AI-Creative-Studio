@@ -146,13 +146,17 @@ jobs:
           for i in 1 2 3 4 5; do
             N=$(printf "%02d" "$i")
             echo "========== START SCENE $N / 05 =========="
-            printf 'SCENE_INDEX = %s\n' "$i" > "output/scene_${N}_task.py"
-            cat tasks/tala_ai_animatediff_scene.py >> "output/scene_${N}_task.py"
-            colab --auth=adc exec -s "$COLAB_SESSION_NAME" --timeout 0 -f "output/scene_${N}_task.py" 2>&1 | tee "output/scene_${N}_colab.log"
-            colab --auth=adc download -s "$COLAB_SESSION_NAME" "/content/tala_ai_output/scene_$N.mp4" "output/scene_$N.mp4"
-            colab --auth=adc download -s "$COLAB_SESSION_NAME" "/content/tala_ai_output/scene_${N}_preview.jpg" "output/scene_${N}_preview.jpg"
-            colab --auth=adc download -s "$COLAB_SESSION_NAME" "/content/tala_ai_output/scene_${N}_last_frame.png" "output/scene_${N}_last_frame.png"
-            colab --auth=adc download -s "$COLAB_SESSION_NAME" "/content/tala_ai_output/scene_${N}_qa.json" "output/scene_${N}_qa.json"
+            if [ -s "output/scene_${N}.mp4" ]; then
+              echo "Using recovered/pre-rendered scene $N; skip generation and run full QA."
+            else
+              printf 'SCENE_INDEX = %s\\n' "$i" > "output/scene_${N}_task.py"
+              cat tasks/tala_ai_animatediff_scene.py >> "output/scene_${N}_task.py"
+              colab --auth=adc exec -s "$COLAB_SESSION_NAME" --timeout 0 -f "output/scene_${N}_task.py" 2>&1 | tee "output/scene_${N}_colab.log"
+              colab --auth=adc download -s "$COLAB_SESSION_NAME" "/content/tala_ai_output/scene_${N}.mp4" "output/scene_${N}.mp4"
+              colab --auth=adc download -s "$COLAB_SESSION_NAME" "/content/tala_ai_output/scene_${N}_preview.jpg" "output/scene_${N}_preview.jpg"
+              colab --auth=adc download -s "$COLAB_SESSION_NAME" "/content/tala_ai_output/scene_${N}_last_frame.png" "output/scene_${N}_last_frame.png"
+              colab --auth=adc download -s "$COLAB_SESSION_NAME" "/content/tala_ai_output/scene_${N}_qa.json" "output/scene_${N}_qa.json"
+            fi
             python scripts/verify_tala_ai_scene.py --video "output/scene_$N.mp4" --report "output/scene_${N}_runner_qa.json" --qa "output/scene_${N}_qa.json"
             gh release upload tala-ai-film-v1 --repo "$GITHUB_REPOSITORY" "output/scene_$N.mp4" "output/scene_${N}_preview.jpg" "output/scene_${N}_qa.json" "output/scene_${N}_runner_qa.json" "output/scene_${N}_last_frame.png" --clobber
             echo "========== SCENE $N PASSED AND UPLOADED =========="

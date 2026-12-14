@@ -1,0 +1,54 @@
+Disabling torchao because diffusers requires `torchao>=0.15.0` but found version 0.10.0. Upgrade it with `pip install -U 'torchao>=0.15.0'`.
+[TALA] Replacing the preinstalled Diffusers package with the verified stable 0.35.1 build...
+[TALA] Verified ML package versions: {'diffusers': '0.35.1', 'transformers': '4.57.1', 'huggingface-hub': '0.36.2'} modules: 0.35.1 4.57.1 0.36.2
+/usr/local/lib/python3.13/dist-packages/peft/import_utils.py:52: FutureWarning: Support for Transformers < 5.6 is deprecated in PEFT and will be removed in the next release, v1.0. You have Transformers 4.57.1. Please upgrade to Transformers >= 5.6.
+  warnings.warn(
+[TALA] Python: 3.13.18 (main, Oct 26 2026, 15:28:15) [GCC 13.3.0]
+[TALA] Torch: 2.14.1+cu130 CUDA: True
+[TALA] GPU: Tesla T4 VRAM_GB: 14.56
+[TALA] Loading AnimateDiff motion adapter...
+/usr/local/lib/python3.13/dist-packages/huggingface_hub/utils/_auth.py:104: UserWarning: 
+Error while fetching `HF_TOKEN` secret value from your vault: 'Requesting secret HF_TOKEN timed out. Secrets can only be fetched when running from the Colab UI.'.
+You are not authenticated with the Hugging Face Hub in this notebook.
+If the error persists, please let us know by opening an issue on GitHub (https://github.com/huggingface/huggingface_hub/issues/new).
+  warnings.warn(
+config.json:   0%|          | 0.00/455 [00:00<?, ?B/s]
+diffusion_pytorch_model.safetensors:   0%|          | 0.00/1.82G [00:00<?, ?B/s]
+The config attributes {'motion_activation_fn': 'geglu', 'motion_attention_bias': False, 'motion_cross_attention_dim': None} were passed to MotionAdapter, but are not expected and will be ignored. Please verify your config.json configuration file.
+The config attributes {'motion_activation_fn': 'geglu', 'motion_attention_bias': False, 'motion_cross_attention_dim': None} were passed to MotionAdapter, but are not expected and will be ignored. Please verify your config.json configuration file.
+[TALA] Loading DreamShaper SD1.5 + AnimateDiff...
+model_index.json:   0%|          | 0.00/642 [00:00<?, ?B/s]
+Fetching 15 files:   0%|          | 0/15 [00:00<?, ?it/s]
+config.json:   0%|          | 0.00/796 [00:00<?, ?B/s]
+preprocessor_config.json:   0%|          | 0.00/520 [00:00<?, ?B/s]
+special_tokens_map.json:   0%|          | 0.00/472 [00:00<?, ?B/s]
+scheduler_config.json:   0%|          | 0.00/614 [00:00<?, ?B/s]
+merges.txt: 0.00B [00:00, ?B/s]
+config.json:   0%|          | 0.00/724 [00:00<?, ?B/s]
+text_encoder/model.safetensors:   0%|          | 0.00/492M [00:00<?, ?B/s]
+tokenizer_config.json:   0%|          | 0.00/737 [00:00<?, ?B/s]
+safety_checker/model.safetensors:   0%|          | 0.00/1.22G [00:00<?, ?B/s]
+vocab.json: 0.00B [00:00, ?B/s]
+config.json: 0.00B [00:00, ?B/s]
+config.json:   0%|          | 0.00/756 [00:00<?, ?B/s]
+unet/diffusion_pytorch_model.safetensors:   0%|          | 0.00/3.44G [00:00<?, 
+?B/s]
+vae/diffusion_pytorch_model.safetensors:   0%|          | 0.00/335M [00:00<?, 
+?B/s]
+Loading pipeline components...:   0%|          | 0/6 [00:00<?, ?it/s]
+/usr/local/lib/python3.13/dist-packages/transformers/models/clip/feature_extraction_clip.py:30: FutureWarning: The class CLIPFeatureExtractor is deprecated and will be removed in version 5 of Transformers. Please use CLIPImageProcessor instead.
+  warnings.warn(
+`torch_dtype` is deprecated! Use `dtype` instead!
+[TALA] Loading mandatory IP-Adapter character identity reference...
+models/ip-adapter-plus_sd15.bin:   0%|          | 0.00/158M [00:00<?, ?B/s]
+config.json:   0%|          | 0.00/560 [00:00<?, ?B/s]
+models/image_encoder/model.safetensors:   0%|          | 0.00/2.53G [00:00<?, 
+?B/s]
+[TALA] Character IP-Adapter enabled at scale 0.85.
+[TALA] SCENE 1/5: Tala Alone After Closing
+[TALA] Source: tala_cafe_interior.jpg; Drive character: tala_character.jpg; CLIP tokens: 73; size: 512x288; frames: 16; steps: 20; strength: 0.68; IP adapter scale: 0.85
+  0%|          | 0/13 [00:00<?, ?it/s]
+[TALA] Generated frames: 16 and saved continuity frame: scene_01_last_frame.png
+[TALA] SCENE_QA: {"scene_index": 1, "scene_name": "Tala Alone After Closing", "model": "AnimateDiffVideoToVideoPipeline / DreamShaper-8 / motion-adapter-v1-5-2", "ip_adapter_enabled": true, "ip_adapter_scale": 0.85, "source_frame": "tala_cafe_interior.jpg", "character_reference": "tala_character.jpg", "prompt_tokens": 73, "negative_prompt_tokens": 49, "strength": 0.68, "frames_generated": 16, "output_width": 1920, "output_height": 1080, "target_fps": 24, "target_duration_seconds": 4.0, "motion_mean": 4.416770426432292, "mean_luma": 116.71978759765625, "sharpness_proxy": 420.681884765625, "output_bytes": 3953574, "status": "PASS"}
+[TALA] OUTPUT: /content/tala_ai_output/scene_01.mp4
+[TALA] PREVIEW: /content/tala_ai_output/scene_01_preview.jpg

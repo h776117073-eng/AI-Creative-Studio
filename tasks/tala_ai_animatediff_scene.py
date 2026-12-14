@@ -108,6 +108,8 @@ def main_scene():
         source_path = cafe_path
     else:
         source_path = OUT / f"scene_{SCENE_INDEX-1:02d}_last_frame.png"
+        if not source_path.exists() and SCENE_INDEX == 2:
+            source_path = ASSET_ROOT / "continuity" / "scene_01_last_frame.png"
         if not source_path.exists():
             raise FileNotFoundError(f"Missing continuity frame from previous scene: {source_path}")
 
@@ -194,10 +196,10 @@ def main_scene():
     filters = [
       "setpts=2*PTS,minterpolate=fps=24:mi_mode=mci:mc_mode=aobmc:vsbmc=1,"
       "scale=1920:1080:flags=lanczos,eq=brightness=0.04:contrast=1.05:saturation=1.08,"
-      "tpad=stop_mode=clone:stop_duration=0.65,trim=duration=4,setpts=PTS-STARTPTS",
+      "tpad=stop_mode=clone:stop_duration=1.2,trim=duration=4,setpts=PTS-STARTPTS",
       "setpts=2*PTS,minterpolate=fps=24:mi_mode=blend,scale=1920:1080:flags=lanczos,"
       "eq=brightness=0.04:contrast=1.05:saturation=1.08,"
-      "tpad=stop_mode=clone:stop_duration=0.65,trim=duration=4,setpts=PTS-STARTPTS"
+      "tpad=stop_mode=clone:stop_duration=1.2,trim=duration=4,setpts=PTS-STARTPTS"
     ]
     last_error = ""
     for vf in filters:
