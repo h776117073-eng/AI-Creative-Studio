@@ -1,0 +1,175 @@
+name: Tala AI Film (AnimateDiff - Isolated Colab)
+
+on:
+  workflow_dispatch:
+    inputs:
+      accelerator:
+        description: "Preferred Colab GPU; fallback attempts create only fresh named sessions."
+        required: true
+        type: choice
+        options: ["T4", "L4", "A100"]
+        default: "T4"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tala-ai-film-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 130
+    steps:
+      - name: Checkout isolated production branch
+        uses: actions/checkout@v4
+
+      - name: Install system tools and Arabic fonts
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -qq -y ffmpeg fonts-noto-core zip
+          python -m pip install --upgrade pip
+          python -m pip install pillow numpy arabic-reshaper python-bidi
+
+      - name: Set up Python 3.12 and Node 20 for Colab CLI
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install official Google Colab CLI
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade google-colab-cli google-auth
+          colab --help
+          colab new --help
+          colab exec --help
+
+      - name: Configure Google ADC credentials safely
+        env:
+          COLAB_CREDENTIALS: ${{ secrets.COLAB_CREDENTIALS }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.config/gcloud" output
+          if [ -z "$COLAB_CREDENTIALS" ]; then echo "::error::COLAB_CREDENTIALS secret is missing."; exit 1; fi
+          python - <<'PY'
+          import json, os, pathlib, sys
+          raw=os.environ.get("COLAB_CREDENTIALS","")
+          target=pathlib.Path.home()/".config/gcloud/application_default_credentials.json"
+          try:
+              obj=json.loads(raw)
+              allowed={"authorized_user","service_account","external_account","impersonated_service_account"}
+              if not isinstance(obj,dict) or obj.get("type") not in allowed: raise ValueError("Unsupported Google ADC credential type")
+              target.write_text(raw,encoding="utf-8")
+              target.chmod(0o600)
+          except Exception:
+              print("::error::COLAB_CREDENTIALS is not valid supported Google ADC JSON. Secret contents were not printed.")
+              sys.exit(1)
+          with open(os.environ["GITHUB_ENV"],"a",encoding="utf-8") as f: f.write(f"GOOGLE_APPLICATION_CREDENTIALS={target}\n")
+          print("Google ADC credentials validated and stored with mode 0600.")
+          PY
+
+      - name: Create AI film release and download the approved soundtrack
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p output
+          gh release create tala-ai-film-v1 --repo "$GITHUB_REPOSITORY" --title "Tala AI Animated Short Film (AnimateDiff)" --notes "Five sequential AI-animated scenes, 1080p24 final film, scene previews and QA reports. Separate from the original tala-film-v1 release." --target "$GITHUB_SHA" || true
+          gh release download tala-film-v1 --repo "$GITHUB_REPOSITORY" --pattern tala_audio.wav --dir output
+
+      - name: Package Drive references and five approved scene anchors
+        run: |
+          set -euo pipefail
+          cd assets && zip -qr ../output/tala_ai_assets.zip tala_ai && cd ..
+          ls -lh output/tala_ai_assets.zip output/tala_audio.wav
+
+      - name: Create a fresh named Colab session only
+        env:
+          REQUESTED_GPU: ${{ inputs.accelerator }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="tala-ai-$GITHUB_RUN_ID"
+          if [ "$REQUESTED_GPU" = "T4" ]; then ORDER="T4 L4 A100"; elif [ "$REQUESTED_GPU" = "L4" ]; then ORDER="L4 T4 A100"; else ORDER="A100 T4 L4"; fi
+          SEEN=" "
+          for GPU in $ORDER; do
+            case "$SEEN" in *" $GPU "*) continue;; esac
+            SEEN="$SEEN$GPU "
+            GPU_LOWER=$(echo "$GPU" | tr '[:upper:]' '[:lower:]')
+            CANDIDATE="$BASE-$GPU_LOWER"
+            echo "Requesting a NEW isolated Colab session: $CANDIDATE ($GPU)"
+            if colab --auth=adc new -s "$CANDIDATE" --gpu "$GPU"; then
+              echo "COLAB_SESSION_NAME=$CANDIDATE" >> "$GITHUB_ENV"
+              echo "COLAB_GPU_SELECTED=$GPU" >> "$GITHUB_ENV"
+              colab --auth=adc status -s "$CANDIDATE"
+              exit 0
+            fi
+            echo "Allocation failed; no existing session will be listed, reused, or stopped."
+            if colab --auth=adc status -s "$CANDIDATE" >/dev/null 2>&1; then colab --auth=adc stop -s "$CANDIDATE" || true; fi
+          done
+          echo "::error::Could not allocate a fresh Colab GPU session. Existing sessions were not touched."
+          exit 1
+
+      - name: Upload the isolated assets bundle to this Colab session
+        env:
+          COLAB_SESSION_NAME: ${{ env.COLAB_SESSION_NAME }}
+        run: |
+          set -euo pipefail
+          colab --auth=adc upload -s "$COLAB_SESSION_NAME" output/tala_ai_assets.zip /content/tala_ai_assets.zip
+
+      - name: Render, inspect and publish each scene sequentially
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COLAB_SESSION_NAME: ${{ env.COLAB_SESSION_NAME }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for i in 1 2 3 4 5; do
+            N=$(printf "%02d" "$i")
+            echo "========== START SCENE $N / 05 =========="
+            printf 'SCENE_INDEX = %s\n' "$i" > "output/scene_$N_task.py"
+            cat tasks/tala_ai_animatediff_scene.py >> "output/scene_$N_task.py"
+            colab --auth=adc exec -s "$COLAB_SESSION_NAME" -f "output/scene_$N_task.py" 2>&1 | tee "output/scene_$N_colab.log"
+            colab --auth=adc download -s "$COLAB_SESSION_NAME" "/content/tala_ai_output/scene_$N.mp4" "output/scene_$N.mp4"
+            colab --auth=adc download -s "$COLAB_SESSION_NAME" "/content/tala_ai_output/scene_$N_preview.jpg" "output/scene_$N_preview.jpg"
+            colab --auth=adc download -s "$COLAB_SESSION_NAME" "/content/tala_ai_output/scene_$N_qa.json" "output/scene_$N_qa.json"
+            python scripts/verify_tala_ai_scene.py --video "output/scene_$N.mp4" --report "output/scene_$N_runner_qa.json" --qa "output/scene_$N_qa.json"
+            gh release upload tala-ai-film-v1 --repo "$GITHUB_REPOSITORY" "output/scene_$N.mp4" "output/scene_$N_preview.jpg" "output/scene_$N_qa.json" "output/scene_$N_runner_qa.json" --clobber
+            echo "========== SCENE $N PASSED AND UPLOADED =========="
+          done
+
+      - name: Assemble the five verified scenes and original soundtrack
+        if: success()
+        run: |
+          set -euo pipefail
+          for i in 1 2 3 4 5; do N=$(printf "%02d" "$i"); echo "file 'output/scene_$N.mp4'" >> output/concat.txt; done
+          ffmpeg -y -f concat -safe 0 -i output/concat.txt -c:v libx264 -crf 17 -preset slow -pix_fmt yuv420p -an output/tala_ai_silent.mp4
+          python scripts/make_tala_ai_title.py output/tala_ai_title_overlay.png
+          ffmpeg -y -i output/tala_ai_silent.mp4 -i output/tala_ai_title_overlay.png -i output/tala_audio.wav -filter_complex "[0:v][1:v]overlay=0:0:enable='gte(t,16)'[v]" -map "[v]" -map 2:a -t 20 -c:v libx264 -crf 17 -preset slow -pix_fmt yuv420p -c:a aac -b:a 192k -shortest output/tala_ai_film_1080p_24fps.mp4
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,width,height,r_frame_rate -of json output/tala_ai_film_1080p_24fps.mp4 | tee output/final_film_probe.json
+          gh release upload tala-ai-film-v1 --repo "$GITHUB_REPOSITORY" output/tala_ai_film_1080p_24fps.mp4 output/tala_ai_title_overlay.png output/final_film_probe.json --clobber
+
+      - name: Stop only the named Colab session created by this run
+        if: always() && env.COLAB_SESSION_NAME != ''
+        env:
+          COLAB_SESSION_NAME: ${{ env.COLAB_SESSION_NAME }}
+        run: |
+          set +e
+          echo "Stopping only this run's Colab session: $COLAB_SESSION_NAME"
+          colab --auth=adc stop -s "$COLAB_SESSION_NAME"
+          true
+
+      - name: Upload logs, previews, QA and final outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tala-ai-film-${{ github.run_id }}
+          path: output/**
+          if-no-files-found: warn
+          retention-days: 30

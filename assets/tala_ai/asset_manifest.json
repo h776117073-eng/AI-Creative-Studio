@@ -1,0 +1,28 @@
+{
+  "drive_folder": "محتويات الفيلم",
+  "source_story_document": "تالا - دفء اللحظة - ملف الفيلم الكامل",
+  "source_film_reference_release": "tala-film-v1",
+  "drive_source_files": {
+    "secondary_female_character.jpg": "صورة شخصية المشهد.jpg",
+    "tala_character.jpg": "صورة شخصية تالا.jpg",
+    "tala_cafe_exterior.jpg": "صورة واجهة كافية تالا .jpg",
+    "tala_cafe_interior.jpg": "صورة كافية تالا من الداخل .jpg"
+  },
+  "used_as_ip_adapter_reference": [
+    "tala_character.jpg",
+    "tala_cafe_interior.jpg"
+  ],
+  "preserved_but_not_used_in_tala_only_story": [
+    "secondary_female_character.jpg",
+    "tala_cafe_exterior.jpg"
+  ],
+  "scene_anchors": [
+    "scene_01.jpg",
+    "scene_02.jpg",
+    "scene_03.jpg",
+    "scene_04.jpg",
+    "scene_05.jpg"
+  ],
+  "reference_sheet": "reference_sheet.jpg",
+  "note": "The secondary female character image is preserved for the separate 45-second human-story variant. This 20-second Drive brief is a Tala-only story."
+}
