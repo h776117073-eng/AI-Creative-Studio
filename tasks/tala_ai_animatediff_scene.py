@@ -40,7 +40,7 @@ def load_pipeline():
         "diffusers==0.35.1", "transformers==4.57.1", "accelerate==1.10.1",
         "safetensors", "imageio", "imageio-ffmpeg", "huggingface_hub==0.36.0"], check=True)
     import torch
-    import importlib, importlib.metadata, sys
+    import importlib, importlib.metadata
     # Colab may preload Diffusers before this cell; clear every cached submodule
     # so Python imports the freshly installed 0.35.1 files from disk.
     for module_name in list(sys.modules):
