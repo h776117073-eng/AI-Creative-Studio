@@ -1,6 +1,14 @@
 name: Tala AI Film (AnimateDiff - Isolated Colab)
 
 on:
+  push:
+    branches:
+      - tala-ai-video-20261214
+    paths:
+      - ".github/workflows/tala_ai_animatediff.yml"
+      - "tasks/tala_ai_animatediff_scene.py"
+      - "assets/tala_ai/**"
+      - "scripts/**"
   workflow_dispatch:
     inputs:
       accelerator:
@@ -95,6 +103,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          REQUESTED_GPU="${REQUESTED_GPU:-T4}"
           BASE="tala-ai-$GITHUB_RUN_ID"
           if [ "$REQUESTED_GPU" = "T4" ]; then ORDER="T4 L4 A100"; elif [ "$REQUESTED_GPU" = "L4" ]; then ORDER="L4 T4 A100"; else ORDER="A100 T4 L4"; fi
           SEEN=" "
