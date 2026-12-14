@@ -46,3 +46,13 @@
 This is an improved production character asset, not yet a final Disney-level match. The remaining high-priority work is a strict multi-view comparison against the original Tala reference sheets, especially head/face proportions, shoulder-to-hip silhouette, hands, hairline and bun shape; then retopology/skin-weight review, complete cloth and hair secondary motion, and a full animation QA pass. The 7-second speech demo is not synchronized to recorded dialogue.
 
 **Storage note:** the live `.blend` and project `.glb` are saved in the linked 3D project. This GitHub branch contains the revision report and workflow/source files; the binary scene files have not been uploaded into GitHub.
+
+## Final structural QA — revision 78
+
+- Production skeleton: **57 bones**.
+- High-poly trousers: **7,362 vertices per leg**, exactly one Armature modifier per leg, with `thigh.L/shin.L` and `thigh.R/shin.R` groups.
+- Hands: **10 nail mesh objects** (five per hand).
+- Eyes: two upper-eyelid skin meshes, each with a full-closure Blink morph.
+- Mouth: three lip/opening morph meshes; the lower lip also has a MouthOpen drop morph.
+- Active facial action: `TALA | Facial Performance | Smile Blink Speech`.
+- Optional original facial and speech NLA tracks remain muted by default.
