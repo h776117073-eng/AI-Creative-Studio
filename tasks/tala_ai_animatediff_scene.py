@@ -8,13 +8,13 @@ OUT = Path("/content/tala_ai_output")
 OUT.mkdir(parents=True, exist_ok=True)
 
 SCENES = {
-  1: {"name":"Tala Alone After Closing","strength":0.68,"prompt":"She sits alone at a wooden café table after closing, head lowered and shoulders breathing softly. She slowly raises her head, blinks once, and looks toward the empty table with quiet curiosity. Medium shot, bright warm key light on her face, gentle camera push-in."},
-  2: {"name":"The Golden Coffee Bean","strength":0.42,"prompt":"Keep the same seated Tala, framing and table. One small golden coffee bean falls from above, rotates naturally, and lands softly on the table. Tala's eyes widen and follow it; a subtle golden glow lights her face. Smooth believable motion."},
-  3: {"name":"A Curious Touch","strength":0.38,"prompt":"Same Tala and table. She leans forward and slowly reaches with her right hand, touching the glowing bean with one fingertip. Her expression changes from curiosity to a shy smile. Natural shoulder, wrist and finger motion, gentle camera arc."},
-  4: {"name":"The Golden Heart","strength":0.42,"prompt":"Same Tala and bean. She brings her hands near her mouth and gently blows. Golden steam rises from the bean and curls into one clear heart above the table. Warm reflections in her eyes, peaceful wonder, slow cinematic close-up."},
-  5: {"name":"A Warm Ending","strength":0.52,"prompt":"Same Tala and café. She rises smoothly from the chair, straightens, and smiles warmly at camera. The golden steam heart floats above the bean. Café lights brighten in coffee-brown, ivory and gold. Camera pulls back; leave lower center clear for the title."}
+  1: {"name":"Tala Alone After Closing","strength":0.68,"prompt":"She sits alone at a wooden café table, head lowered. She slowly raises her head, blinks, and looks at the table with quiet curiosity. Medium shot, warm bright face light, gentle push-in."},
+  2: {"name":"The Golden Coffee Bean","strength":0.42,"prompt":"Same seated Tala and table. One golden coffee bean falls, rotates, and lands softly on the wood. Tala's eyes widen and follow it; its warm glow lights her face."},
+  3: {"name":"A Curious Touch","strength":0.38,"prompt":"Same Tala and table. She leans forward, reaches with her right hand, and touches the glowing bean with one fingertip. Her curious look becomes a shy smile. Natural hand motion."},
+  4: {"name":"The Golden Heart","strength":0.42,"prompt":"Same Tala and bean. She gently blows toward it. Golden steam rises and curls into one clear heart above the table. Warm reflections in her eyes; peaceful close-up."},
+  5: {"name":"A Warm Ending","strength":0.52,"prompt":"Same Tala and café. She rises smoothly, straightens, and smiles warmly at camera. The golden steam heart floats above the bean. Café lights brighten; camera pulls back, leaving space below for title."}
 }
-BASE_PROMPT = "Premium stylized 3D animation. Tala: big brown eyes, freckles, dark high bun, white coffee T-shirt, loose brown trousers, white sneakers, black bracelet. "
+BASE_PROMPT = "Stylized 3D film. Tala: brown eyes, freckles, dark bun, white tee, brown trousers, white sneakers, black bracelet. "
 NEGATIVE = ("different face, changed hair, changed outfit, extra people, men, duplicate character, "
             "extra limbs, malformed hands, flicker, blur, dark underexposure, random text, watermark, "
             "logo, photorealistic live action")
