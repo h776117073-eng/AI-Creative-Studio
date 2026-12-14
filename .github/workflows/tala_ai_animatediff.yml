@@ -102,32 +102,31 @@ jobs:
           PY
           ls -lh output/tala_ai_assets.zip output/tala_audio.wav
 
-      - name: Create a fresh named Colab session only
-        env:
-          REQUESTED_GPU: ${{ inputs.accelerator }}
-        shell: bash
+      - name: Create a fresh named Colab T4 session with retries
+        id: colab_session
         run: |
           set -euo pipefail
-          REQUESTED_GPU="${REQUESTED_GPU:-T4}"
           BASE="tala-ai-$GITHUB_RUN_ID"
-          if [ "$REQUESTED_GPU" = "T4" ]; then ORDER="T4 L4 A100"; elif [ "$REQUESTED_GPU" = "L4" ]; then ORDER="L4 T4 A100"; else ORDER="A100 T4 L4"; fi
-          SEEN=" "
-          for GPU in $ORDER; do
-            case "$SEEN" in *" $GPU "*) continue;; esac
-            SEEN="$SEEN$GPU "
-            GPU_LOWER=$(echo "$GPU" | tr '[:upper:]' '[:lower:]')
-            CANDIDATE="$BASE-$GPU_LOWER"
-            echo "Requesting a NEW isolated Colab session: $CANDIDATE ($GPU)"
-            if colab --auth=adc new -s "$CANDIDATE" --gpu "$GPU"; then
+          for ATTEMPT in 1 2 3 4; do
+            CANDIDATE="$BASE-t4-a$ATTEMPT"
+            echo "Requesting NEW isolated Colab T4 session (attempt $ATTEMPT/4): $CANDIDATE"
+            if colab --auth=adc new -s "$CANDIDATE" --gpu T4; then
               echo "COLAB_SESSION_NAME=$CANDIDATE" >> "$GITHUB_ENV"
-              echo "COLAB_GPU_SELECTED=$GPU" >> "$GITHUB_ENV"
+              echo "COLAB_GPU_SELECTED=T4" >> "$GITHUB_ENV"
               colab --auth=adc status -s "$CANDIDATE"
               exit 0
             fi
-            echo "Allocation failed; no existing session will be listed, reused, or stopped."
-            if colab --auth=adc status -s "$CANDIDATE" >/dev/null 2>&1; then colab --auth=adc stop -s "$CANDIDATE" || true; fi
+            echo "T4 allocation attempt $ATTEMPT failed. Checking only this candidate."
+            if colab --auth=adc status -s "$CANDIDATE" >/dev/null 2>&1; then
+              colab --auth=adc stop -s "$CANDIDATE" || true
+            fi
+            if [ "$ATTEMPT" -lt 4 ]; then
+              WAIT_SECONDS=$((ATTEMPT * 30))
+              echo "Waiting $WAIT_SECONDS seconds before retrying T4."
+              sleep "$WAIT_SECONDS"
+            fi
           done
-          echo "::error::Could not allocate a fresh Colab GPU session. Existing sessions were not touched."
+          echo "::error::Could not allocate a fresh Colab T4 session after 4 attempts. No other sessions were touched."
           exit 1
 
       - name: Upload the isolated assets bundle to this Colab session
