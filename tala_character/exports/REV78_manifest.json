@@ -1,0 +1,33 @@
+{
+  "project": "TALA — Manual Character Build",
+  "project_url": "https://higgsfield.ai/3d-jutsu/77f5b32e-2212-469a-8363-ff47ad3b278f",
+  "project_id": "77f5b32e-2212-469a-8363-ff47ad3b278f",
+  "revision": 78,
+  "repository": "h776117073-eng/AI-Creative-Studio",
+  "branch": "tala/master-character-rev70",
+  "artifacts": {
+    "blend": {
+      "size_bytes": 114429967,
+      "stored_in_project": true
+    },
+    "glb": {
+      "size_bytes": 26695492,
+      "stored_in_project": true
+    }
+  },
+  "glb_qa": {
+    "fps": 24,
+    "frame_count": 720,
+    "morph_weight_channels": 36,
+    "verified_samples": {
+      "mouth_open_frame_60": 0.92,
+      "smile_corner_lift_frame_168": 1,
+      "blink_closure_frame_178": 1
+    }
+  },
+  "notes": [
+    "Speech demo is generic and not synchronized to recorded dialogue.",
+    "GitHub contains the report and workflow/source files; binary scene files remain in the linked 3D project.",
+    "Strict multi-view reference matching and final Disney-level sculpt QA remain in progress."
+  ]
+}
