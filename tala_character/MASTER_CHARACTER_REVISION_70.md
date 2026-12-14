@@ -1,7 +1,7 @@
 # TALA Master Character — Revision 70
 
 **Master character project:** https://higgsfield.ai/3d-jutsu/77f5b32e-2212-469a-8363-ff47ad3b278f  
-**Latest saved revision:** 73  
+**Latest saved revision:** 78  
 **Source repository:** h776117073-eng/AI-Creative-Studio  
 **Branch:** tala/master-character-rev70
 
@@ -79,3 +79,12 @@ Do not mark the model final until reference alignment, full-body deformation tes
 - Blender scene: **114,258,201 bytes**
 - GLB export: **26,666,024 bytes**
 - Project: https://higgsfield.ai/3d-jutsu/77f5b32e-2212-469a-8363-ff47ad3b278f
+
+
+## Current master status
+
+The detailed revision 78 report and artifact manifest are now maintained in:
+- `tala_character/MASTER_CHARACTER_REVISION_78.md`
+- `tala_character/exports/REV78_manifest.json`
+
+Live Blender/GLB artifacts remain in the linked TALA 3D project; see the revision 78 report for current sizes and QA results.
