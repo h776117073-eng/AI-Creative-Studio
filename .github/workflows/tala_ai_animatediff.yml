@@ -20,6 +20,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: tala-ai-film-${{ github.ref }}
@@ -102,6 +103,22 @@ jobs:
           PY
           ls -lh output/tala_ai_assets.zip output/tala_audio.wav
 
+      - name: Restore previously generated scenes from failed run artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: tala-ai-film-49195316464
+          path: recovery
+          run-id: 49195316464
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+
+      - name: Repair and verify recovered scene durations
+        run: |
+          set -euo pipefail
+          cp recovery/scene_01* recovery/scene_02* output/
+          python scripts/repair_tala_ai_duration.py --video output/scene_02.mp4 --target-frames 96 --fps 24
+          ls -lh output/scene_01.mp4 output/scene_02.mp4 output/scene_02_last_frame.png
+
       - name: Create a fresh named Colab T4 session with retries
         id: colab_session
         run: |
@@ -135,6 +152,22 @@ jobs:
         run: |
           set -euo pipefail
           colab --auth=adc upload -s "$COLAB_SESSION_NAME" output/tala_ai_assets.zip /content/tala_ai_assets.zip
+
+      - name: Restore scene 02 continuity frame into the fresh Colab runtime
+        env:
+          COLAB_SESSION_NAME: ${{ env.COLAB_SESSION_NAME }}
+        run: |
+          set -euo pipefail
+          colab --auth=adc upload -s "$COLAB_SESSION_NAME" output/scene_02_last_frame.png /content/scene_02_last_frame.png
+          cat > output/prepare_continuity.py <<'PY'
+          from pathlib import Path
+          import shutil
+          out = Path("/content/tala_ai_output")
+          out.mkdir(parents=True, exist_ok=True)
+          shutil.copy2("/content/scene_02_last_frame.png", out / "scene_02_last_frame.png")
+          print("Scene 02 continuity frame restored for scene 03.")
+          PY
+          colab --auth=adc exec -s "$COLAB_SESSION_NAME" --timeout 0 -f output/prepare_continuity.py
 
       - name: Render, inspect and publish each scene sequentially
         env:

@@ -196,16 +196,16 @@ def main_scene():
     filters = [
       "setpts=2*PTS,minterpolate=fps=24:mi_mode=mci:mc_mode=aobmc:vsbmc=1,"
       "scale=1920:1080:flags=lanczos,eq=brightness=0.04:contrast=1.05:saturation=1.08,"
-      "tpad=stop_mode=clone:stop_duration=1.2,trim=duration=4,setpts=PTS-STARTPTS",
+      "tpad=stop_mode=clone:stop_duration=2.0,fps=24,trim=end_frame=96,setpts=N/(24*TB)",
       "setpts=2*PTS,minterpolate=fps=24:mi_mode=blend,scale=1920:1080:flags=lanczos,"
       "eq=brightness=0.04:contrast=1.05:saturation=1.08,"
-      "tpad=stop_mode=clone:stop_duration=1.2,trim=duration=4,setpts=PTS-STARTPTS"
+      "tpad=stop_mode=clone:stop_duration=2.0,fps=24,trim=end_frame=96,setpts=N/(24*TB)"
     ]
     last_error = ""
     for vf in filters:
         cmd=[ffmpeg,"-y","-i",str(raw_path),"-vf",vf,"-an",
              "-c:v","libx264","-crf","17","-preset","medium",
-             "-pix_fmt","yuv420p","-r","24","-t","4",str(out_path)]
+             "-pix_fmt","yuv420p","-frames:v","96","-r","24","-t","4",str(out_path)]
         p=subprocess.run(cmd,capture_output=True,text=True)
         if p.returncode==0 and out_path.exists() and out_path.stat().st_size>100_000:
             last_error=""
