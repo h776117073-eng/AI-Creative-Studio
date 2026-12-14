@@ -38,21 +38,29 @@ def load_pipeline():
     subprocess.run([sys.executable, "-m", "pip", "uninstall", "-y", "diffusers"], check=False, capture_output=True, text=True)
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--no-cache-dir",
         "diffusers==0.35.1", "transformers==4.57.1", "accelerate==1.10.1",
-        "safetensors", "imageio", "imageio-ffmpeg", "huggingface_hub==0.36.0"], check=True)
+        "safetensors", "imageio", "imageio-ffmpeg", "huggingface_hub==0.36.2"], check=True)
     import torch
     import importlib, importlib.metadata
-    # Colab may preload Diffusers before this cell; clear every cached submodule
-    # so Python imports the freshly installed 0.35.1 files from disk.
-    for module_name in list(sys.modules):
-        if module_name == "diffusers" or module_name.startswith("diffusers."):
-            del sys.modules[module_name]
+    # Colab preloads several ML packages. Clear their cached modules so Python
+    # imports the freshly installed, mutually compatible versions from disk.
+    for prefix in ("diffusers", "transformers", "huggingface_hub"):
+        for module_name in list(sys.modules):
+            if module_name == prefix or module_name.startswith(prefix + "."):
+                del sys.modules[module_name]
     importlib.invalidate_caches()
-    disk_version = importlib.metadata.version("diffusers")
-    import diffusers
-    print("[TALA] Diffusers module version:", diffusers.__version__,
-          "disk version:", disk_version, "module:", diffusers.__file__, flush=True)
-    if disk_version != "0.35.1" or diffusers.__version__ != "0.35.1":
-        raise RuntimeError(f"Wrong Diffusers build after reinstall: module={diffusers.__version__}, disk={disk_version}")
+    disk_versions = {name: importlib.metadata.version(name) for name in
+                     ("diffusers", "transformers", "huggingface-hub")}
+    import diffusers, transformers, huggingface_hub
+    print("[TALA] Verified ML package versions:", disk_versions,
+          "modules:", diffusers.__version__, transformers.__version__,
+          huggingface_hub.__version__, flush=True)
+    if disk_versions["diffusers"] != "0.35.1" or diffusers.__version__ != "0.35.1":
+        raise RuntimeError("Wrong Diffusers build after reinstall")
+    if disk_versions["transformers"] != "4.57.1" or transformers.__version__ != "4.57.1":
+        raise RuntimeError("Wrong Transformers build after reinstall")
+    if disk_versions["huggingface-hub"] != "0.36.2" or huggingface_hub.__version__ != "0.36.2":
+        raise RuntimeError("Wrong Hugging Face Hub build after reinstall")
+    from huggingface_hub.errors import XetAuthorizationError
     from diffusers.utils import is_flax_available
     from diffusers import AnimateDiffVideoToVideoPipeline, DDIMScheduler, MotionAdapter
     base_id = "Lykon/dreamshaper-8"
