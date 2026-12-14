@@ -33,14 +33,6 @@ jobs:
       - name: Checkout isolated production branch
         uses: actions/checkout@v4
 
-      - name: Install system tools and Arabic fonts
-        run: |
-          set -euo pipefail
-          sudo apt-get update -qq
-          sudo apt-get install -qq -y ffmpeg fonts-noto-core zip
-          python -m pip install --upgrade pip
-          python -m pip install pillow numpy arabic-reshaper python-bidi
-
       - name: Set up Python 3.12 and Node 20 for Colab CLI
         uses: actions/setup-python@v5
         with:
@@ -48,6 +40,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
+
+      - name: Install video QA and assembly dependencies
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          python -m pip install pillow numpy opencv-python-headless imageio-ffmpeg arabic-reshaper python-bidi
 
       - name: Install official Google Colab CLI
         run: |
@@ -94,7 +92,14 @@ jobs:
       - name: Package Drive references and five approved scene anchors
         run: |
           set -euo pipefail
-          cd assets && zip -qr ../output/tala_ai_assets.zip tala_ai && cd ..
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile, ZIP_DEFLATED
+          with ZipFile("output/tala_ai_assets.zip", "w", ZIP_DEFLATED) as z:
+              for p in Path("assets/tala_ai").rglob("*"):
+                  if p.is_file():
+                      z.write(p, p.relative_to("assets"))
+          PY
           ls -lh output/tala_ai_assets.zip output/tala_audio.wav
 
       - name: Create a fresh named Colab session only
@@ -157,12 +162,9 @@ jobs:
         if: success()
         run: |
           set -euo pipefail
-          for i in 1 2 3 4 5; do N=$(printf "%02d" "$i"); echo "file 'output/scene_$N.mp4'" >> output/concat.txt; done
-          ffmpeg -y -f concat -safe 0 -i output/concat.txt -c:v libx264 -crf 17 -preset slow -pix_fmt yuv420p -an output/tala_ai_silent.mp4
           python scripts/make_tala_ai_title.py output/tala_ai_title_overlay.png
-          ffmpeg -y -i output/tala_ai_silent.mp4 -i output/tala_ai_title_overlay.png -i output/tala_audio.wav -filter_complex "[0:v][1:v]overlay=0:0:enable='gte(t,16)'[v]" -map "[v]" -map 2:a -t 20 -c:v libx264 -crf 17 -preset slow -pix_fmt yuv420p -c:a aac -b:a 192k -shortest output/tala_ai_film_1080p_24fps.mp4
-          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,width,height,r_frame_rate -of json output/tala_ai_film_1080p_24fps.mp4 | tee output/final_film_probe.json
-          gh release upload tala-ai-film-v1 --repo "$GITHUB_REPOSITORY" output/tala_ai_film_1080p_24fps.mp4 output/tala_ai_title_overlay.png output/final_film_probe.json --clobber
+          python scripts/assemble_tala_ai_film.py --scenes output/scene_01.mp4 output/scene_02.mp4 output/scene_03.mp4 output/scene_04.mp4 output/scene_05.mp4 --audio output/tala_audio.wav --title-overlay output/tala_ai_title_overlay.png --output output/tala_ai_film_1080p_24fps.mp4 --preview output/tala_ai_final_preview.jpg --probe output/final_film_probe.json
+          gh release upload tala-ai-film-v1 --repo "$GITHUB_REPOSITORY" output/tala_ai_film_1080p_24fps.mp4 output/tala_ai_title_overlay.png output/tala_ai_final_preview.jpg output/final_film_probe.json --clobber
 
       - name: Stop only the named Colab session created by this run
         if: always() && env.COLAB_SESSION_NAME != ''
