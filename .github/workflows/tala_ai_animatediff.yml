@@ -149,7 +149,7 @@ jobs:
             echo "========== START SCENE $N / 05 =========="
             printf 'SCENE_INDEX = %s\n' "$i" > "output/scene_${N}_task.py"
             cat tasks/tala_ai_animatediff_scene.py >> "output/scene_${N}_task.py"
-            colab --auth=adc exec -s "$COLAB_SESSION_NAME" -timeout 0 -f "output/scene_${N}_task.py" 2>&1 | tee "output/scene_${N}_colab.log"
+            colab --auth=adc exec -s "$COLAB_SESSION_NAME" --timeout 0 -f "output/scene_${N}_task.py" 2>&1 | tee "output/scene_${N}_colab.log"
             colab --auth=adc download -s "$COLAB_SESSION_NAME" "/content/tala_ai_output/scene_$N.mp4" "output/scene_$N.mp4"
             colab --auth=adc download -s "$COLAB_SESSION_NAME" "/content/tala_ai_output/scene_${N}_preview.jpg" "output/scene_${N}_preview.jpg"
             colab --auth=adc download -s "$COLAB_SESSION_NAME" "/content/tala_ai_output/scene_${N}_qa.json" "output/scene_${N}_qa.json"
