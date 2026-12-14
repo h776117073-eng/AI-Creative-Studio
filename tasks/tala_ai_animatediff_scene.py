@@ -34,6 +34,7 @@ def ensure_assets():
 def load_pipeline():
     if "_TALA_AI_PIPE" in globals():
         return globals()["_TALA_AI_PIPE"], bool(globals().get("_TALA_AI_IP", False))
+    print("[TALA] Installing/validating video-generation dependencies...", flush=True)
     subprocess.run([sys.executable, "-m", "pip", "install", "-q",
         "diffusers==0.36.0", "transformers==4.57.1", "accelerate",
         "safetensors", "imageio", "imageio-ffmpeg", "huggingface_hub>=0.34.0"], check=True)
