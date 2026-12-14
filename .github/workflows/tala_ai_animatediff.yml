@@ -89,7 +89,7 @@ jobs:
           if ! gh release view tala-ai-film-v1 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then gh release create tala-ai-film-v1 --repo "$GITHUB_REPOSITORY" --title "Tala AI Animated Short Film (AnimateDiff)" --notes "Five sequential AI-animated scenes, 1080p24 final film, scene previews and QA reports. Separate from the original tala-film-v1 release." --target "$GITHUB_SHA"; fi
           gh release download tala-film-v1 --repo "$GITHUB_REPOSITORY" --pattern tala_audio.wav --dir output
 
-      - name: Package Drive references and five approved scene anchors
+      - name: Package the original Drive character and café references
         run: |
           set -euo pipefail
           python - <<'PY'
@@ -152,9 +152,10 @@ jobs:
             colab --auth=adc exec -s "$COLAB_SESSION_NAME" --timeout 0 -f "output/scene_${N}_task.py" 2>&1 | tee "output/scene_${N}_colab.log"
             colab --auth=adc download -s "$COLAB_SESSION_NAME" "/content/tala_ai_output/scene_$N.mp4" "output/scene_$N.mp4"
             colab --auth=adc download -s "$COLAB_SESSION_NAME" "/content/tala_ai_output/scene_${N}_preview.jpg" "output/scene_${N}_preview.jpg"
+            colab --auth=adc download -s "$COLAB_SESSION_NAME" "/content/tala_ai_output/scene_${N}_last_frame.png" "output/scene_${N}_last_frame.png"
             colab --auth=adc download -s "$COLAB_SESSION_NAME" "/content/tala_ai_output/scene_${N}_qa.json" "output/scene_${N}_qa.json"
             python scripts/verify_tala_ai_scene.py --video "output/scene_$N.mp4" --report "output/scene_${N}_runner_qa.json" --qa "output/scene_${N}_qa.json"
-            gh release upload tala-ai-film-v1 --repo "$GITHUB_REPOSITORY" "output/scene_$N.mp4" "output/scene_${N}_preview.jpg" "output/scene_${N}_qa.json" "output/scene_${N}_runner_qa.json" --clobber
+            gh release upload tala-ai-film-v1 --repo "$GITHUB_REPOSITORY" "output/scene_$N.mp4" "output/scene_${N}_preview.jpg" "output/scene_${N}_qa.json" "output/scene_${N}_runner_qa.json" "output/scene_${N}_last_frame.png" --clobber
             echo "========== SCENE $N PASSED AND UPLOADED =========="
           done
 

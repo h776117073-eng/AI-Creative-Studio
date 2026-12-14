@@ -27,9 +27,10 @@ for sec in [0.5,1.5,2.5,3.5]:
     gray=cv2.cvtColor(frame,cv2.COLOR_BGR2GRAY)
     sample_luma.append(float(gray.mean()))
 cap.release()
-if min(sample_luma)<3: raise SystemExit("FAIL: sampled frames are nearly black")
+if min(sample_luma)<10: raise SystemExit("FAIL: sampled frames are too dark")
 qa=json.loads(Path(args.qa).read_text(encoding="utf-8"))
 motion=float(qa.get("motion_mean",0.0))
+if qa.get("status") != "PASS": raise SystemExit("FAIL: Colab scene QA did not pass")
 if motion<0.01: raise SystemExit(f"FAIL: generated motion too low ({motion:.4f})")
 report={"status":"PASS","file":str(p),"bytes":p.stat().st_size,"duration_seconds":duration,"fps":fps,"frames":frames,"width":width,"height":height,"sample_luma":sample_luma,"motion_mean":motion}
 Path(args.report).write_text(json.dumps(report,indent=2),encoding="utf-8")
