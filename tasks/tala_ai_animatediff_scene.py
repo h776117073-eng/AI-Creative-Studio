@@ -40,8 +40,19 @@ def load_pipeline():
         "diffusers==0.35.1", "transformers==4.57.1", "accelerate==1.10.1",
         "safetensors", "imageio", "imageio-ffmpeg", "huggingface_hub==0.36.0"], check=True)
     import torch
+    import importlib, importlib.metadata, sys
+    # Colab may preload Diffusers before this cell; clear every cached submodule
+    # so Python imports the freshly installed 0.35.1 files from disk.
+    for module_name in list(sys.modules):
+        if module_name == "diffusers" or module_name.startswith("diffusers."):
+            del sys.modules[module_name]
+    importlib.invalidate_caches()
+    disk_version = importlib.metadata.version("diffusers")
     import diffusers
-    print("[TALA] Verified Diffusers:", diffusers.__version__, flush=True)
+    print("[TALA] Diffusers module version:", diffusers.__version__,
+          "disk version:", disk_version, "module:", diffusers.__file__, flush=True)
+    if disk_version != "0.35.1" or diffusers.__version__ != "0.35.1":
+        raise RuntimeError(f"Wrong Diffusers build after reinstall: module={diffusers.__version__}, disk={disk_version}")
     from diffusers.utils import is_flax_available
     from diffusers import AnimateDiffVideoToVideoPipeline, DDIMScheduler, MotionAdapter
     base_id = "Lykon/dreamshaper-8"
