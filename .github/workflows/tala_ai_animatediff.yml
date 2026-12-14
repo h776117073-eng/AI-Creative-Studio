@@ -157,6 +157,7 @@ jobs:
               colab --auth=adc download -s "$COLAB_SESSION_NAME" "/content/tala_ai_output/scene_${N}_last_frame.png" "output/scene_${N}_last_frame.png"
               colab --auth=adc download -s "$COLAB_SESSION_NAME" "/content/tala_ai_output/scene_${N}_qa.json" "output/scene_${N}_qa.json"
             fi
+            python scripts/repair_tala_scene_duration.py --video "output/scene_$N.mp4" --report "output/scene_${N}_duration_repair.json"
             python scripts/verify_tala_ai_scene.py --video "output/scene_$N.mp4" --report "output/scene_${N}_runner_qa.json" --qa "output/scene_${N}_qa.json"
             gh release upload tala-ai-film-v1 --repo "$GITHUB_REPOSITORY" "output/scene_$N.mp4" "output/scene_${N}_preview.jpg" "output/scene_${N}_qa.json" "output/scene_${N}_runner_qa.json" "output/scene_${N}_last_frame.png" --clobber
             echo "========== SCENE $N PASSED AND UPLOADED =========="
