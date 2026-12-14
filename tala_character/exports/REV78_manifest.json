@@ -29,5 +29,30 @@
     "Speech demo is generic and not synchronized to recorded dialogue.",
     "GitHub contains the report and workflow/source files; binary scene files remain in the linked 3D project.",
     "Strict multi-view reference matching and final Disney-level sculpt QA remain in progress."
-  ]
+  ],
+  "structural_qa": {
+    "production_skeleton_bones": 57,
+    "trousers": {
+      "vertices_per_leg": 7362,
+      "armature_modifiers_per_leg": 1,
+      "weights": [
+        "thigh",
+        "shin"
+      ],
+      "knee_blend_width_m": 0.1
+    },
+    "hands": {
+      "nail_mesh_objects": 10
+    },
+    "eyes": {
+      "upper_eyelid_skin_meshes": 2,
+      "blink_morphs": 2
+    },
+    "mouth": {
+      "morph_meshes": 3,
+      "lower_lip_mouth_open_morph": true
+    },
+    "active_facial_action": "TALA | Facial Performance | Smile Blink Speech",
+    "optional_nla_tracks_muted_by_default": true
+  }
 }
