@@ -1,0 +1,102 @@
+name: Temporary Flow Chromium Session
+
+on:
+  workflow_dispatch:
+    inputs:
+      vnc_password:
+        description: "Temporary VNC password (exactly 8 characters)"
+        required: true
+        type: string
+      duration_minutes:
+        description: "Session duration (15 to 180 minutes)"
+        required: true
+        default: "120"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  flow-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 185
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate inputs and mask password
+        shell: bash
+        env:
+          VNC_PASSWORD: ${{ inputs.vnc_password }}
+          DURATION: ${{ inputs.duration_minutes }}
+        run: |
+          echo "::add-mask::$VNC_PASSWORD"
+          if [[ ! "$VNC_PASSWORD" =~ ^[A-Za-z0-9]{8}$ ]]; then
+            echo "Password must be exactly 8 letters or digits."
+            exit 1
+          fi
+          if ! [[ "$DURATION" =~ ^[0-9]+$ ]] || (( DURATION < 15 || DURATION > 180 )); then
+            echo "Duration must be between 15 and 180 minutes."
+            exit 1
+          fi
+
+      - name: Install desktop, VNC and browser dependencies
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb x11vnc novnc websockify python3-pip
+          python3 -m pip install --user --break-system-packages playwright
+          python3 -m playwright install --with-deps chromium
+          curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb -o /tmp/cloudflared.deb
+          sudo dpkg -i /tmp/cloudflared.deb
+
+      - name: Start temporary desktop and browser
+        shell: bash
+        env:
+          VNC_PASSWORD: ${{ inputs.vnc_password }}
+        run: |
+          export DISPLAY=:99
+          Xvfb :99 -screen 0 1440x900x24 -ac +extension GLX +render -noreset >/tmp/xvfb.log 2>&1 &
+          sleep 2
+          x11vnc -display :99 -forever -shared -rfbport 5900 -passwd "$VNC_PASSWORD" -listen 127.0.0.1 >/tmp/x11vnc.log 2>&1 &
+          websockify --web=/usr/share/novnc 6080 127.0.0.1:5900 >/tmp/websockify.log 2>&1 &
+          sleep 2
+          python3 tools/flow-chromium/launch_browser.py >/tmp/browser.log 2>&1 &
+          echo $! >/tmp/browser.pid
+          sleep 12
+          if ! kill -0 "$(cat /tmp/browser.pid)" 2>/dev/null; then
+            cat /tmp/browser.log
+            exit 1
+          fi
+
+      - name: Open temporary protected browser link
+        shell: bash
+        env:
+          DURATION: ${{ inputs.duration_minutes }}
+        run: |
+          cloudflared tunnel --no-autoupdate --url http://127.0.0.1:6080 --loglevel info >/tmp/cloudflared.log 2>&1 &
+          echo $! >/tmp/cloudflared.pid
+          URL=""
+          for i in $(seq 1 60); do
+            URL="$(grep -Eo 'https://[-a-z0-9]+\.trycloudflare\.com' /tmp/cloudflared.log | head -n1 || true)"
+            if [[ -n "$URL" ]]; then break; fi
+            sleep 2
+          done
+          if [[ -z "$URL" ]]; then
+            cat /tmp/cloudflared.log
+            exit 1
+          fi
+          echo "TEMPORARY_BROWSER_URL=$URL/vnc.html?autoconnect=true&resize=scale"
+          echo "Open the URL above and enter the 8-character VNC password supplied when starting this workflow."
+          echo "The session will close automatically after $DURATION minutes."
+          sleep "$((DURATION * 60))"
+
+      - name: Stop temporary services
+        if: always()
+        shell: bash
+        run: |
+          pkill -f cloudflared || true
+          pkill -f x11vnc || true
+          pkill -f websockify || true
+          pkill -f Xvfb || true
+          rm -rf /tmp/flow-profile
