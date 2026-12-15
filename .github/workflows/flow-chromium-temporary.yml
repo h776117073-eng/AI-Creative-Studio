@@ -3,10 +3,6 @@ name: Temporary Flow Chromium Session
 on:
   workflow_dispatch:
     inputs:
-      vnc_password:
-        description: "Temporary VNC password (exactly 8 characters)"
-        required: true
-        type: string
       duration_minutes:
         description: "Session duration (15 to 180 minutes)"
         required: true
@@ -24,15 +20,21 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Validate inputs and mask password
+      - name: Validate access secret and duration
         shell: bash
         env:
-          VNC_PASSWORD: ${{ inputs.vnc_password }}
+          ACCESS_PASSWORD: ${{ secrets.FLOW_ACCESS_PASSWORD }}
           DURATION: ${{ inputs.duration_minutes }}
         run: |
-          echo "::add-mask::$VNC_PASSWORD"
-          if [[ ! "$VNC_PASSWORD" =~ ^[A-Za-z0-9]{8}$ ]]; then
-            echo "Password must be exactly 8 letters or digits."
+          set -euo pipefail
+          if [[ -z "$ACCESS_PASSWORD" ]]; then
+            echo "Missing repository secret FLOW_ACCESS_PASSWORD."
+            echo "Add it in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          echo "::add-mask::$ACCESS_PASSWORD"
+          if (( ${#ACCESS_PASSWORD} < 24 )); then
+            echo "FLOW_ACCESS_PASSWORD must contain at least 24 characters."
             exit 1
           fi
           if ! [[ "$DURATION" =~ ^[0-9]+$ ]] || (( DURATION < 15 || DURATION > 180 )); then
@@ -40,11 +42,12 @@ jobs:
             exit 1
           fi
 
-      - name: Install desktop, VNC and browser dependencies
+      - name: Install desktop, browser and authenticated proxy
         shell: bash
         run: |
+          set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y xvfb x11vnc novnc websockify python3-pip
+          sudo apt-get install -y xvfb x11vnc novnc websockify python3-pip nginx apache2-utils curl
           python3 -m pip install --user --break-system-packages playwright
           python3 -m playwright install --with-deps chromium
           curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb -o /tmp/cloudflared.deb
@@ -53,28 +56,68 @@ jobs:
       - name: Start temporary desktop and browser
         shell: bash
         env:
-          VNC_PASSWORD: ${{ inputs.vnc_password }}
+          ACCESS_PASSWORD: ${{ secrets.FLOW_ACCESS_PASSWORD }}
         run: |
+          set -euo pipefail
+          echo "::add-mask::$ACCESS_PASSWORD"
           export DISPLAY=:99
           Xvfb :99 -screen 0 1440x900x24 -ac +extension GLX +render -noreset >/tmp/xvfb.log 2>&1 &
-          sleep 2
-          x11vnc -display :99 -forever -shared -rfbport 5900 -passwd "$VNC_PASSWORD" -listen 127.0.0.1 >/tmp/x11vnc.log 2>&1 &
+          echo $! >/tmp/xvfb.pid
+          for i in $(seq 1 20); do
+            if xdpyinfo -display :99 >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          xdpyinfo -display :99 >/dev/null
+
+          # VNC is loopback-only. Public access is gated by nginx Basic Auth.
+          x11vnc -display :99 -forever -shared -nopw -rfbport 5900 -listen 127.0.0.1 >/tmp/x11vnc.log 2>&1 &
+          echo $! >/tmp/x11vnc.pid
           websockify --web=/usr/share/novnc 6080 127.0.0.1:5900 >/tmp/websockify.log 2>&1 &
-          sleep 2
+          echo $! >/tmp/websockify.pid
+
+          htpasswd -bc /tmp/flow.htpasswd flow "$ACCESS_PASSWORD" >/dev/null
+          chmod 600 /tmp/flow.htpasswd
+          cat >/tmp/flow-nginx.conf <<'NGINX'
+          pid /tmp/flow-nginx.pid;
+          error_log /tmp/flow-nginx-error.log warn;
+          events { worker_connections 1024; }
+          http {
+            access_log /tmp/flow-nginx-access.log;
+            server {
+              listen 127.0.0.1:8080;
+              server_name _;
+              auth_basic "Temporary Flow browser";
+              auth_basic_user_file /tmp/flow.htpasswd;
+              location / {
+                proxy_pass http://127.0.0.1:6080;
+                proxy_http_version 1.1;
+                proxy_set_header Upgrade $http_upgrade;
+                proxy_set_header Connection "upgrade";
+                proxy_set_header Host $host;
+                proxy_read_timeout 3600s;
+              }
+            }
+          }
+          NGINX
+          nginx -c /tmp/flow-nginx.conf
           python3 tools/flow-chromium/launch_browser.py >/tmp/browser.log 2>&1 &
           echo $! >/tmp/browser.pid
-          sleep 12
-          if ! kill -0 "$(cat /tmp/browser.pid)" 2>/dev/null; then
-            cat /tmp/browser.log
-            exit 1
-          fi
 
-      - name: Open temporary protected browser link
+          for i in $(seq 1 30); do
+            if curl -fsS -u "flow:$ACCESS_PASSWORD" http://127.0.0.1:8080/vnc.html >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS -u "flow:$ACCESS_PASSWORD" http://127.0.0.1:8080/vnc.html >/dev/null
+          kill -0 "$(cat /tmp/browser.pid)"
+          echo "Chromium and authenticated noVNC endpoint are ready."
+
+      - name: Publish temporary browser link and keep session alive
         shell: bash
         env:
           DURATION: ${{ inputs.duration_minutes }}
         run: |
-          cloudflared tunnel --no-autoupdate --url http://127.0.0.1:6080 --loglevel info >/tmp/cloudflared.log 2>&1 &
+          set -euo pipefail
+          cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8080 --loglevel info >/tmp/cloudflared.log 2>&1 &
           echo $! >/tmp/cloudflared.pid
           URL=""
           for i in $(seq 1 60); do
@@ -86,9 +129,19 @@ jobs:
             cat /tmp/cloudflared.log
             exit 1
           fi
-          echo "TEMPORARY_BROWSER_URL=$URL/vnc.html?autoconnect=true&resize=scale"
-          echo "Open the URL above and enter the 8-character VNC password supplied when starting this workflow."
-          echo "The session will close automatically after $DURATION minutes."
+          BROWSER_URL="$URL/vnc.html?autoconnect=true&resize=scale"
+          {
+            echo "## Temporary Google Flow browser"
+            echo
+            echo "- [Open the protected browser session]($BROWSER_URL)"
+            echo "- Username: `flow`"
+            echo "- Password: the repository secret `FLOW_ACCESS_PASSWORD`"
+            echo "- Duration: $DURATION minutes"
+            echo
+            echo "The link is temporary. Do not share it while the session is active."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Temporary browser link added to the workflow summary."
+          echo "Session will close automatically after $DURATION minutes."
           sleep "$((DURATION * 60))"
 
       - name: Stop temporary services
@@ -96,7 +149,9 @@ jobs:
         shell: bash
         run: |
           pkill -f cloudflared || true
+          pkill -f nginx || true
           pkill -f x11vnc || true
           pkill -f websockify || true
           pkill -f Xvfb || true
+          rm -f /tmp/flow.htpasswd /tmp/flow-nginx.conf
           rm -rf /tmp/flow-profile
