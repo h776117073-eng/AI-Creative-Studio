@@ -1,0 +1,103 @@
+name: Tala Pop-Art I2V (Colab T4)
+
+on:
+  workflow_dispatch:
+    inputs:
+      accelerator:
+        description: "Colab GPU accelerator"
+        required: false
+        type: choice
+        options: ["T4", "L4", "A100"]
+        default: "T4"
+  push:
+    branches: [main]
+    paths:
+      - "tasks/tala_popart_i2v_colab.py"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tala-popart-i2v-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  run-tala-popart-i2v:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install official Google Colab CLI
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          python -m pip install --upgrade google-colab-cli google-auth
+          colab --help
+
+      - name: Configure Google ADC credentials safely
+        env:
+          COLAB_CREDENTIALS: ${{ secrets.COLAB_CREDENTIALS }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.config/gcloud" output
+          if [ -z "${COLAB_CREDENTIALS:-}" ]; then
+            echo "::error::COLAB_CREDENTIALS secret is missing or empty."
+            exit 1
+          fi
+          python - <<'PY'
+          import json, os, pathlib
+          raw = os.environ.get("COLAB_CREDENTIALS", "")
+          target = pathlib.Path.home() / ".config/gcloud/application_default_credentials.json"
+          parsed = json.loads(raw)
+          assert isinstance(parsed, dict)
+          target.write_text(raw, encoding="utf-8")
+          target.chmod(0o600)
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env_file:
+              env_file.write(f"GOOGLE_APPLICATION_CREDENTIALS={target}\n")
+          print("ADC configured successfully.")
+          PY
+
+      - name: Execute Tala Pop-Art I2V on remote Colab T4
+        env:
+          SCRIPT_PATH: tasks/tala_popart_i2v_colab.py
+          COLAB_GPU: ${{ inputs.accelerator || 'T4' }}
+          COLAB_GPU_FALLBACKS: T4
+          COLAB_TIMEOUT_SECONDS: 4800
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python scripts/colab_bridge.py
+
+      - name: Print execution result
+        if: always()
+        run: |
+          if [ -f output/colab_result.txt ]; then
+            echo "========== Colab execution log =========="
+            cat output/colab_result.txt
+            echo "========== End Colab execution log =========="
+          else
+            echo "No execution log was created."
+          fi
+
+      - name: Upload logs and outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tala-popart-i2v-${{ github.run_id }}
+          path: output/**
+          if-no-files-found: warn
+          retention-days: 14
