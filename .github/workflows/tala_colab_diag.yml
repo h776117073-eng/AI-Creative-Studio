@@ -1,0 +1,69 @@
+name: Tala Colab Auth Diagnostics
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/tala_colab_diag.yml"
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Google Colab CLI
+        run: |
+          python -m pip install -q --upgrade google-colab-cli google-auth requests
+          colab version || true
+      - name: Configure ADC & Diagnose Safely
+        env:
+          COLAB_CREDENTIALS: ${{ secrets.COLAB_CREDENTIALS }}
+        run: |
+          set +e
+          mkdir -p "$HOME/.config/gcloud"
+          python - <<'PY'
+          import json, os, pathlib, requests
+          from google.oauth2.credentials import Credentials
+          from google.auth.transport.requests import Request
+          raw = os.environ.get("COLAB_CREDENTIALS", "")
+          print("COLAB_CREDENTIALS present:", bool(raw), "len:", len(raw))
+          if not raw:
+              raise SystemExit(0)
+          p = pathlib.Path.home() / ".config/gcloud/application_default_credentials.json"
+          p.write_text(raw, encoding="utf-8")
+          p.chmod(0o600)
+          d = json.loads(raw)
+          print("ADC type:", d.get("type"), "keys:", sorted(list(d.keys())))
+          print("ADC declared scopes:", d.get("scopes"))
+          if d.get("type") == "authorized_user":
+              creds = Credentials(
+                  token=None,
+                  refresh_token=d.get("refresh_token"),
+                  token_uri=d.get("token_uri", "https://oauth2.googleapis.com/token"),
+                  client_id=d.get("client_id"),
+                  client_secret=d.get("client_secret"),
+              )
+              creds.refresh(Request())
+              print("TOKEN REFRESH OK! expired:", creds.expired, "expiry:", creds.expiry)
+              r = requests.get(f"https://oauth2.googleapis.com/tokeninfo?access_token={creds.token}", timeout=15)
+              if r.status_code == 200:
+                  info = r.json()
+                  print("TOKEN SCOPES:", info.get("scope"))
+                  print("EXPIRES_IN:", info.get("expires_in"))
+              else:
+                  print("tokeninfo status:", r.status_code, r.text[:200])
+          PY
+          echo "--- colab --auth=adc whoami ---"
+          colab --auth=adc whoami 2>&1 || true
+          echo "--- colab --auth=adc --public-api usage ---"
+          colab --auth=adc --public-api usage 2>&1 || true
+          echo "--- colab --auth=adc usage ---"
+          colab --auth=adc usage 2>&1 || true
+          echo "--- colab --auth=adc --public-api sessions ---"
+          colab --auth=adc --public-api sessions 2>&1 || true
+          echo "--- colab --auth=adc --public-api test-public-api ---"
+          colab --auth=adc --public-api test-public-api 2>&1 || true
