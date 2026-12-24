@@ -1,0 +1,29 @@
+name: Tala Repair 5 Flagged Cutouts
+on:
+  workflow_dispatch:
+    inputs:
+      input_url:
+        description: "URL to repair zip"
+        required: true
+        type: string
+
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install rembg
+        run: pip install --quiet "rembg[cpu]" pillow numpy onnxruntime
+      - name: Download 5 images
+        run: curl -sSL -o in.zip "${{ github.event.inputs.input_url }}"
+      - name: Run multi-model repair
+        run: python tasks/tala_repair_5.py
+      - name: Upload repair results
+        uses: actions/upload-artifact@v4
+        with:
+          name: tala-repair-5
+          path: repair_out/
+          retention-days: 7
