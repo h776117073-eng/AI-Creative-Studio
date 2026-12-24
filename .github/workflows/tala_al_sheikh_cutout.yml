@@ -1,0 +1,107 @@
+name: Tala Al-Sheikh 118 AI Cutout & 3D Showcase
+
+on:
+  workflow_dispatch:
+    inputs:
+      input_zip_url:
+        description: "Temporary signed URL for tala_input_118.zip"
+        required: true
+        type: string
+      model:
+        description: "rembg segmentation model"
+        required: false
+        default: "isnet-general-use"
+        type: string
+
+jobs:
+  cutout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install AI Segmentation Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -q "rembg[cpu]" onnxruntime pillow numpy
+
+      - name: Download & extract 118 source images
+        env:
+          INPUT_ZIP_URL: ${{ inputs.input_zip_url }}
+        run: |
+          mkdir -p in out
+          curl -fsSL -L "$INPUT_ZIP_URL" -o input.zip
+          unzip -q input.zip -d in
+          ls in/images | wc -l
+
+      - name: Run AI background removal (shard ${{ matrix.shard }}/4)
+        run: |
+          python tasks/tala_al_sheikh_build.py --mode shard --shard ${{ matrix.shard }} --total-shards 4 --model "${{ inputs.model || 'isnet-general-use' }}" --input-dir in --out-dir out
+
+      - name: Upload shard cutouts
+        uses: actions/upload-artifact@v4
+        with:
+          name: tala-shard-${{ matrix.shard }}
+          path: out/
+          retention-days: 3
+
+  merge:
+    needs: cutout
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Pillow & NumPy
+        run: pip install -q pillow numpy
+
+      - name: Download input metadata
+        env:
+          INPUT_ZIP_URL: ${{ inputs.input_zip_url }}
+        run: |
+          mkdir -p in merged_cutouts merged_stats final
+          curl -fsSL -L "$INPUT_ZIP_URL" -o input.zip
+          unzip -q input.zip -d in
+
+      - name: Download all 4 shard artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: tala-shard-*
+          path: shards
+
+      - name: Collect cutouts & stats
+        run: |
+          for s in 0 1 2 3; do
+            cp -f shards/tala-shard-$s/cutouts/*.webp merged_cutouts/
+            cp -f shards/tala-shard-$s/shard_${s}_stats.json merged_stats/
+          done
+          ls merged_cutouts/*.webp | wc -l
+
+      - name: Build QA contact sheets, cutouts zip & الشيخ.html
+        run: |
+          python tasks/tala_al_sheikh_build.py --mode merge --cut-dir merged_cutouts --stats-dir merged_stats --meta in/tala_parsed_sections.json --template tasks/tala_al_sheikh_template.html --out-dir final
+          ls -lh final/
+          cat final/qa_report.json
+
+      - name: Upload Final Deliverable Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tala-al-sheikh-final
+          path: final/
+          retention-days: 7
